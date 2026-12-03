@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CompareAction } from "@/components/comparison/compare-button";
 import { FavoriteAction } from "@/components/favorite-button";
 import { Advertiser } from "@/components/property-detail/advertiser";
 import { BackButton } from "@/components/back-button";
@@ -107,6 +108,7 @@ export default async function PropertyDetailPage({ params }: PageProps<"/propert
           </div>
           <div className="flex items-center gap-2 [&>button]:py-1.5 [&>button]:text-sm">
             {!unavailable && <FavoriteAction code={p.code} />}
+            {!unavailable && <CompareAction code={p.code} />}
             <ShareButton code={p.code} title={p.title} />
           </div>
         </div>

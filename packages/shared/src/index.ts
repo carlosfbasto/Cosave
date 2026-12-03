@@ -339,3 +339,38 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   "property.image_deleted": "Foto eliminada",
   "property.edited": "Edición de propiedad publicada",
 };
+
+// ---------------------------------------------------------------------------------------------
+// Comparador guardado en la cuenta (tabla `ComparisonItem`). Diseño: docs/plans/diseno-d1-comparador.md
+// ---------------------------------------------------------------------------------------------
+
+/** Una sola lista por persona, de 2 a 4 propiedades lado a lado. */
+export const COMPARISON_MAX = 4;
+/** Con menos de 2 propiedades no hay nada que comparar. */
+export const COMPARISON_MIN_TO_COMPARE = 2;
+
+/** Una propiedad de la lista, con los campos que se comparan. El precio por m² lo calcula el cliente. */
+export const comparisonItemSchema = z.object({
+  code: z.string(),
+  title: z.string(),
+  status: propertyStatusSchema,
+  type: propertyTypeSchema,
+  operation: operationTypeSchema,
+  price: z.number(),
+  currency: z.string(),
+  maintenanceFee: z.number().nullable(),
+  state: z.string(),
+  city: z.string(),
+  zone: z.string().nullable(),
+  bedrooms: z.number().nullable(),
+  bathrooms: z.number().nullable(),
+  parkingSpots: z.number().nullable(),
+  builtAreaM2: z.number().nullable(),
+  landAreaM2: z.number().nullable(),
+  amenities: z.array(z.string()),
+  materials: z.array(z.string()),
+  coverImage: z.string().nullable(),
+  addedAt: z.string(),
+});
+
+export type ComparisonItem = z.infer<typeof comparisonItemSchema>;

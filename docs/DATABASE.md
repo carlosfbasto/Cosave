@@ -13,6 +13,8 @@ erDiagram
   Property ||--o{ PropertyStatusEvent : "registra cambios de estado"
   Profile ||--o{ Favorite : guarda
   Property ||--o{ Favorite : "es guardada"
+  Profile ||--o{ ComparisonItem : compara
+  Property ||--o{ ComparisonItem : "está en comparador"
   Profile ||--o{ Inquiry : envía
   Property ||--o{ Inquiry : "recibe"
   Profile ||--o{ SavedSearch : crea
@@ -36,6 +38,7 @@ erDiagram
 | **PostalCode** | Catálogo de códigos postales de México (una fila por colonia: código, colonia, estado, municipio, ciudad y coordenadas aproximadas, que centran el mapa al escribir el código). Fuente: GeoNames (CC BY 4.0, se da crédito en el formulario). Se carga con `pnpm --filter @cosave/api db:postal-codes <MX.txt>` (descomprimir `https://download.geonames.org/export/zip/MX.zip`). Solo lectura para la app. |
 | **PropertyImage** | Ruta en Supabase Storage y orden de cada foto. |
 | **Favorite** | Usuario ↔ propiedad guardada (clave compuesta). |
+| **ComparisonItem** | Comparador: una lista por persona, hasta 4 propiedades (clave compuesta). El tope lo garantiza el api con un candado por persona; la base solo impide duplicados. Migración `20261203000000_comparador`, con RLS activo. |
 | **Inquiry** | Consulta "Me interesa": propiedad, remitente, mensaje, datos de contacto compartidos y estado (`pending` hasta que el anunciante responda, luego `answered`). |
 | **SavedSearch** | "No encontré lo que busco": criterios estructurados + canales de aviso (USER_REQUESTS del README). |
 | **SearchMatch** | Coincidencia búsqueda ↔ propiedad; `notifiedAt` evita avisos duplicados. |
@@ -88,6 +91,7 @@ Esa consulta confirmó además que existen en la BD las columnas y los índices 
 - `PropertyType`: `house`, `apartment`, `land`, `commercial` (local comercial), `commercial_warehouse` (bodega comercial), `industrial_warehouse` (bodega industrial) y `other`. Las bodegas y las listas `amenities` / `materials` llegaron en `20261027000000_caracteristicas_materiales_bodegas` (solo agrega valores y columnas; no borra datos). `maintenanceFee` y `PostalCode` (con RLS) llegaron en `20261028000000_mantenimiento_codigos_postales`; las coordenadas del catálogo, en `20261028010000_coordenadas_codigos_postales`, y el índice `(state, municipality)` para el recuadro del municipio, en `20261028020000_indice_municipio_codigos_postales`.
 - El código postal es obligatorio para enviar a revisión; estado y ciudad se toman del catálogo `PostalCode`, no se escriben a mano. La colonia se elige de la lista del código o se escribe («Otra») si es un fraccionamiento nuevo.
 - `Favorite` tiene clave `(userId, propertyId)`: guardar dos veces no duplica.
+- `ComparisonItem` tiene clave `(userId, propertyId)` y cascada con `Profile` y `Property`. No copia datos de la propiedad: precio, superficie, etc. se leen siempre de ella.
 - Los datos de contacto de `Inquiry` se copian del formulario (lo que la persona decidió compartir), no del perfil.
 - Migración `20261009000000_favoritos_consultas`. Propiedades de ejemplo: `pnpm --filter @cosave/api db:seed`.
 - **Coincidencias de búsquedas guardadas:** al aprobar una propiedad (`published`), el api la compara con las `SavedSearch` activas (`apps/api/src/lib/search-matching.ts`). Operación obligatoria; tipo, estado, municipio y zona solo si la búsqueda los pide (sin distinguir mayúsculas ni acentos); precio exacto, sin margen; recámaras y baños como mínimos. Por cada coincidencia nueva crea un `SearchMatch` (con `notifiedAt`) y una `Notification` `in_app`. Nunca avisa al dueño de la propiedad ni dos veces por la misma búsqueda y propiedad.

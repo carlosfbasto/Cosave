@@ -17,6 +17,7 @@ type Errors = Partial<Record<Field, string>>;
 const REASON_TEXT = {
   favorito: "Inicia sesión para guardar esta propiedad y consultarla cuando quieras.",
   contacto: "Inicia sesión para contactar al anunciante de esta propiedad.",
+  comparar: "Inicia sesión para comparar propiedades y verlas lado a lado desde cualquier dispositivo.",
 } as const;
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -25,7 +26,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const hasNext = !!searchParams.get("next");
   const next = safeNext(searchParams.get("next"));
   const motivo = searchParams.get("motivo");
-  const reason = motivo === "favorito" || motivo === "contacto" ? motivo : undefined;
+  const reason = motivo === "favorito" || motivo === "contacto" || motivo === "comparar" ? motivo : undefined;
   const { signIn: demoSignIn } = useDemoUser();
   const { session, authed, demo, loading: sessionLoading } = useAuthState();
   const [errors, setErrors] = useState<Errors>({});

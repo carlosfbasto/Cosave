@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CompareButton } from "@/components/comparison/compare-button";
 import { FavoriteButton } from "@/components/favorite-button";
 import { StatIcon } from "@/components/property-icons";
 import { formatMxn, type MockProperty } from "@/lib/mock-data";
@@ -46,6 +47,7 @@ export function PropertyCard({ p, smallStats = false }: { p: MockProperty; small
           {isRent ? "Renta" : "Venta"}
         </span>
         <FavoriteButton code={p.code} />
+        <CompareButton code={p.code} />
       </div>
 
       {/* Información */}

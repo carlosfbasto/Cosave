@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { HideOnAdmin } from "@/components/hide-on-admin";
 import { PendingActionRunner } from "@/components/pending-action-runner";
+import { ComparisonBar } from "@/components/comparison/comparison-bar";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ToastHost } from "@/components/toast-host";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <HideOnAdmin><SiteHeader /></HideOnAdmin>
         {children}
         <HideOnAdmin><SiteFooter /></HideOnAdmin>
+        <ComparisonBar />
         <ToastHost />
         <PendingActionRunner />
       </body>

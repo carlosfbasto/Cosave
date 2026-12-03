@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { adminRouter } from "./admin.js";
+import { comparisonRouter } from "./comparison.js";
 import { favoritesRouter } from "./favorites.js";
 import { inquiriesRouter } from "./inquiries.js";
 import { meRouter } from "./me.js";
@@ -17,6 +18,7 @@ apiRouter.use("/admin", adminRouter);
 apiRouter.use("/properties", propertiesRouter); // público
 apiRouter.use("/postal-codes", postalCodesRouter); // público
 apiRouter.use("/favorites", favoritesRouter);
+apiRouter.use("/comparison", comparisonRouter);
 apiRouter.use("/inquiries", inquiriesRouter);
 apiRouter.use("/saved-searches", savedSearchesRouter);
 apiRouter.use("/notifications", notificationsRouter);

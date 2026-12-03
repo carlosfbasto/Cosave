@@ -35,6 +35,9 @@ Respuestas exitosas: `{ "data": ..., "meta": ... }`. Error de validación: 422 c
 | 3 ✅ (M2a) | `GET /properties/search` | **Público.** Lista paginada con filtros, texto libre y orden en el servidor. Ver «Búsqueda en el servidor». Aún no la consume la web (M2c). Facets y mapa (`/search/facets`, `/search/map`) llegan en M2b |
 | 3 ✅ | `GET /properties/:code` | **Público.** Detalle y `status` (pausada, vendida… la ficha avisa que ya no está disponible); borrador, pendiente y rechazada responden 404 |
 | 4 ✅ | `GET /favorites` | Mis favoritos, con el `status` actual de cada propiedad. Requiere cuenta |
+| 4 ✅ | `GET /comparison` | Mi comparador (hasta 4 propiedades, de la más antigua a la más nueva) con los campos a comparar. Requiere cuenta |
+| 4 ✅ | `PUT /comparison/:code` | Agrega (idempotente). 404; 409 `unavailable` si no está publicada; 409 `comparison_full` con 4; 503 `busy` |
+| 4 ✅ | `DELETE /comparison/:code` · `DELETE /comparison` | Quita una (204 aunque no estuviera) / vacía la lista |
 | 4 ✅ | `PUT /favorites/:code` · `DELETE /favorites/:code` | Guardar (idempotente, sin duplicados; 409 `unavailable` si no está publicada) / quitar |
 | 4 ✅ | `POST /properties/:code/contact` | "Me interesa": body `{ message, contactName, contactEmail, contactPhone }`. 201; 409 `unavailable` si no está publicada o `own_property` si es tuya |
 | 4 ✅ | `GET /inquiries?property=` | Mis consultas enviadas (opcional: solo de una propiedad) |

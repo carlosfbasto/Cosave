@@ -88,6 +88,7 @@ model Profile {
 
   ownedProperties Property[]      @relation("PropertyOwner")
   favorites       Favorite[]
+  comparisonItems ComparisonItem[]
   savedSearches   SavedSearch[]
   notifications   Notification[]
   inquiries       Inquiry[]
@@ -138,6 +139,7 @@ model Property {
   features  PropertyFeatures?
   images    PropertyImage[]
   favorites Favorite[]
+  comparisonItems ComparisonItem[]
   inquiries Inquiry[]
   matches   SearchMatch[]
   events    PropertyStatusEvent[]
@@ -229,6 +231,20 @@ model Favorite {
   property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
 
   @@id([userId, propertyId])
+}
+
+/// Lista del comparador: una sola por persona, hasta COMPARISON_MAX propiedades (packages/shared).
+/// El tope lo garantiza `lib/comparison.ts` con un candado por persona; la base no lo impone.
+model ComparisonItem {
+  userId     String   @db.Uuid
+  propertyId String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  user     Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, propertyId])
+  @@index([propertyId])
 }
 
 /// Consulta de un usuario al anunciante sobre una propiedad (formulario + bandeja, sin chat).

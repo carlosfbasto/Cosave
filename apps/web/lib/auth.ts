@@ -64,5 +64,5 @@ export function safeFrom(from: string | null | undefined): string | null {
  * `reason` explica en la pantalla de acceso por qué se pidió la cuenta (ver AuthForm).
  * `from` es la página donde estaba la persona: "← Volver" regresa ahí aunque `next` sea una página privada.
  */
-export const loginUrl = (next: string, mode: "login" | "registro" = "registro", reason?: "favorito" | "contacto", from?: string) =>
+export const loginUrl = (next: string, mode: "login" | "registro" = "registro", reason?: "favorito" | "contacto" | "comparar", from?: string) =>
   `/${mode}?next=${encodeURIComponent(next)}${reason ? `&motivo=${reason}` : ""}${from ? `&volver=${encodeURIComponent(from)}` : ""}`;
