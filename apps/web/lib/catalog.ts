@@ -36,7 +36,7 @@ export interface ApiProperty {
 const TYPE_LABEL = Object.fromEntries(Object.entries(DB_TYPE).map(([label, db]) => [db, label])) as Record<DbType, PropertyType>;
 export const PLACEHOLDER_IMAGE = "/img/casa-blanca.jpg";
 
-const API = () => `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3300"}/api/v1`;
+export const API = () => `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3300"}/api/v1`;
 
 export function toListed(a: ApiProperty): ListedProperty {
   return {

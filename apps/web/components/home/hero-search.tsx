@@ -7,9 +7,12 @@ import { emptyFilters, type Filters } from "@/components/properties/filters-side
 import { draftFromSearch, SaveSearchModal } from "@/components/properties/save-search-modal";
 import { loginUrl } from "@/lib/auth";
 import { useCurrentUser } from "@/lib/current-user";
-import { slugify, type ListedProperty } from "@/lib/mock-data";
+import { slugify } from "@/lib/mock-data";
 import { parseQuery } from "@/lib/search";
-import { useCatalog } from "@/lib/use-catalog";
+import { emptySearchInput, fetchSearch, filtersQuery, type FacetGroups, type SearchInput } from "@/lib/search-api";
+import { useApiResource } from "@/lib/use-api-resource";
+import { useBaseFacets } from "@/lib/use-base-facets";
+import { useDebounced } from "@/lib/use-debounced";
 
 type Operation = "all" | "sale" | "rent";
 
@@ -22,7 +25,9 @@ const BEDS = [1, 2, 3, 4];
 
 interface Criteria {
   operation: Operation;
+  /** Municipio tal como lo guarda el api (el `value` de su opción). */
   city: string;
+  /** Tipo como valor del enum (`house`), no su etiqueta. */
   type: string;
   minPrice: string;
   maxPrice: string;
@@ -59,23 +64,24 @@ function toFilters(c: Criteria): Filters {
   };
 }
 
-function matches(p: ListedProperty, c: Criteria) {
+/** Lo elegido en la consola, como filtros del api (para contar cuántas propiedades coinciden). */
+function toSearchInput(c: Criteria): SearchInput {
   const f = toFilters(c);
-  return (
-    (c.operation === "all" || p.operation === c.operation) &&
-    (!c.city || p.city === c.city) &&
-    (!c.type || p.type === c.type) &&
-    (f.price.min === undefined || p.price >= f.price.min) &&
-    (f.price.max === undefined || p.price <= f.price.max) &&
-    (c.beds === null || p.bedrooms >= c.beds)
-  );
+  return {
+    ...emptySearchInput,
+    operation: c.operation === "all" ? undefined : c.operation,
+    cities: f.cities,
+    types: f.types,
+    price: f.price,
+    beds: f.beds,
+  };
 }
 
-/** URL del listado con los mismos parámetros que usan sus filtros. */
-function listUrl(c: Criteria) {
+/** URL del listado con los mismos parámetros que usan sus filtros (con el slug único de cada opción). */
+function listUrl(c: Criteria, facets: FacetGroups | null) {
   const sp = new URLSearchParams();
-  if (c.city) sp.set("ciudad", slugify(c.city));
-  if (c.type) sp.set("tipo", slugify(c.type));
+  if (c.city) sp.set("ciudad", facets?.city.find((o) => o.value === c.city)?.slug ?? slugify(c.city));
+  if (c.type) sp.set("tipo", facets?.type.find((o) => o.value === c.type)?.slug ?? slugify(c.type));
   if (c.minPrice) sp.set("precio_min", c.minPrice);
   if (c.maxPrice) sp.set("precio_max", c.maxPrice);
   if (c.beds !== null) sp.set("recamaras_min", String(c.beds));
@@ -87,14 +93,14 @@ function listUrl(c: Criteria) {
 export function HomeSearchProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const me = useCurrentUser();
-  const { items } = useCatalog();
+  const base = useBaseFacets();
   const [criteria, setCriteria] = useState<Criteria>(initial);
   const [open, setOpen] = useState(false);
 
-  const facets = useMemo(() => {
-    const uniq = (f: (p: ListedProperty) => string) => [...new Set(items.map(f))].filter(Boolean);
-    return { states: uniq((p) => p.state), cities: uniq((p) => p.city) };
-  }, [items]);
+  const facets = useMemo(
+    () => ({ states: base.facets?.state.map((o) => o.label) ?? [], cities: base.facets?.city.map((o) => o.label) ?? [] }),
+    [base.facets],
+  );
 
   const value: HomeSearch = {
     criteria,
@@ -138,12 +144,16 @@ const iconCls = "h-4 w-4 shrink-0 text-azure";
 export function HeroSearch() {
   const router = useRouter();
   const { criteria: c, set } = useHomeSearch();
-  const { items, ready } = useCatalog();
-  const sorted = (f: (p: ListedProperty) => string) => [...new Set(items.map(f))].filter(Boolean).sort((a, b) => a.localeCompare(b, "es"));
-  const cities = sorted((p) => p.city);
-  const types = sorted((p) => p.type);
-  const count = items.filter((p) => matches(p, c)).length;
-  const url = listUrl(c);
+  const base = useBaseFacets();
+  const cities = base.facets?.city ?? [];
+  const types = base.facets?.type ?? [];
+  // Cuántas propiedades coinciden: una consulta de una sola fila, con una pausa mientras se escribe el presupuesto.
+  const countQuery = useDebounced(filtersQuery(toSearchInput(c)), 300);
+  const counted = useApiResource(base.ready ? countQuery : null, (signal) =>
+    fetchSearch(countQuery, { sort: "recent", page: 1, pageSize: 1 }, signal),
+  );
+  const count = counted.data?.meta.total;
+  const url = listUrl(c, base.facets);
 
   return (
     <form
@@ -178,7 +188,7 @@ export function HeroSearch() {
           </span>
           <select value={c.city} onChange={(e) => set({ city: e.target.value })} className={control}>
             <option value="">Todas</option>
-            {cities.map((v) => <option key={v} value={v}>{v}</option>)}
+            {cities.map((o) => <option key={o.key} value={o.value}>{o.label}</option>)}
           </select>
           <span className={hint}>Municipio</span>
         </label>
@@ -190,7 +200,7 @@ export function HeroSearch() {
           </span>
           <select value={c.type} onChange={(e) => set({ type: e.target.value })} className={control}>
             <option value="">Todos</option>
-            {types.map((v) => <option key={v} value={v}>{v}</option>)}
+            {types.map((o) => <option key={o.key} value={o.value}>{o.label}</option>)}
           </select>
           <span className={hint}>Casa, departamento, terreno…</span>
         </label>
@@ -254,7 +264,7 @@ export function HeroSearch() {
         <button type="submit" className="btn btn-accent px-6 py-2.5 text-sm">
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" strokeLinecap="round" /></svg>
           Buscar
-          {ready && <span className="rounded bg-white/20 px-1.5 py-0.5 text-xs font-semibold tabular-nums">{count.toLocaleString("es-MX")}</span>}
+          {count !== undefined && <span className="rounded bg-white/20 px-1.5 py-0.5 text-xs font-semibold tabular-nums">{count.toLocaleString("es-MX")}</span>}
         </button>
       </div>
     </form>

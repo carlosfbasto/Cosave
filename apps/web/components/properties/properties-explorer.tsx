@@ -3,24 +3,50 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MAP_LIMIT, PROPERTY_TYPE_LABEL, type PropertyType } from "@cosave/shared";
 import { PropertyGrid } from "@/components/property-card";
 import { loginUrl } from "@/lib/auth";
 import { useCurrentUser } from "@/lib/current-user";
 import { rememberResults } from "@/lib/last-results";
-import { formatMxn, USD_RATE, type ListedProperty } from "@/lib/mock-data";
-import { useCatalog } from "@/lib/use-catalog";
-import { matchesQuery, parseQuery } from "@/lib/search";
+import { formatMxn, USD_RATE } from "@/lib/mock-data";
+import { parseQuery } from "@/lib/search";
+import { fetchFacets, fetchMap, fetchSearch, filtersQuery, type ApiSort, type SearchInput } from "@/lib/search-api";
+import { useApiResource } from "@/lib/use-api-resource";
+import { useBaseFacets } from "@/lib/use-base-facets";
 import { emptyFilters, FiltersSidebar } from "./filters-sidebar";
 import { MapView } from "./map-view";
 import { PAGE_SIZE, Pagination } from "./pagination";
 import { PropertyRowCard } from "./property-row-card";
 import type { Range } from "./range-filter";
 import { draftFromSearch, SaveSearchModal } from "./save-search-modal";
-import { parseSearch, toQuery, type SearchState, type Sort, type View } from "./url-state";
+import { emptyFacets, parseSearch, toQuery, type Facets, type SearchState, type Sort, type View } from "./url-state";
 
 export type Operation = "all" | "sale" | "rent";
 
-const inRange = (v: number, r: Range) => (r.min === undefined || v >= r.min) && (r.max === undefined || v <= r.max);
+const SORT_PARAM: Record<Sort, ApiSort> = { recent: "recent", asc: "price_asc", desc: "price_desc" };
+
+/** Filtros de la pantalla → lo que entiende el api. Los precios se piden en MXN (la pantalla puede mostrarlos en USD). */
+function toSearchInput(operation: Operation, { filters, q }: SearchState): SearchInput {
+  const rate = filters.currency === "USD" ? USD_RATE : 1;
+  const mxn = (n: number | undefined) => (n === undefined ? undefined : n * rate);
+  return {
+    operation: operation === "all" ? undefined : operation,
+    q,
+    types: filters.types,
+    states: filters.states,
+    cities: filters.cities,
+    zones: filters.zones,
+    price: { min: mxn(filters.price.min), max: mxn(filters.price.max) },
+    beds: filters.beds,
+    baths: filters.baths,
+    build: filters.build,
+    land: filters.land,
+  };
+}
+
+/** Texto de un valor de filtro: los tipos se guardan como valor del enum (`house`) y se muestran como «Casa». */
+const valueLabel = (key: "states" | "cities" | "zones" | "types", value: string) =>
+  key === "types" ? (PROPERTY_TYPE_LABEL[value as PropertyType] ?? value) : value;
 
 const tabs = [
   { href: "/properties", label: "Todas", op: "all" },
@@ -48,7 +74,7 @@ function activeChips({ filters, q }: SearchState, isRent: boolean): { key: strin
     filters.currency === "USD" ? n.toLocaleString("es-MX", { style: "currency", currency: "USD", maximumFractionDigits: 0 }) : formatMxn(n);
   const m2 = (n: number) => `${n.toLocaleString("es-MX")} m²`;
   const lists = (["states", "cities", "zones", "types"] as const).flatMap((k) =>
-    filters[k].map((v) => ({ key: `${k}-${v}`, label: v, remove: { filters: { ...filters, [k]: filters[k].filter((x) => x !== v) } } })),
+    filters[k].map((v) => ({ key: `${k}-${v}`, label: valueLabel(k, v), remove: { filters: { ...filters, [k]: filters[k].filter((x) => x !== v) } } })),
   );
   const ranges = [
     hasRange(filters.price) && { key: "price", label: `${isRent ? "Renta" : "Precio"}: ${rangeText(filters.price, money)}`, remove: { filters: { ...filters, price: {}, currency: "MXN" as const } } },
@@ -74,12 +100,14 @@ export function PropertiesExplorer({ operation }: { operation: Operation }) {
 
   // Filtros, orden, vista, página y búsqueda viven en la URL: sobreviven a "atrás", a recargar y se pueden compartir.
   const search = searchParams.toString();
-  const { items: catalog, ready } = useCatalog();
-  const facets = useMemo(() => {
-    const uniq = (f: (p: ListedProperty) => string) => [...new Set(catalog.map(f))].filter(Boolean).sort((a, b) => a.localeCompare(b, "es"));
-    return { states: uniq((p) => p.state), cities: uniq((p) => p.city), zones: uniq((p) => p.zone), types: uniq((p) => p.type) };
-  }, [catalog]);
-  const state = useMemo(() => parseSearch(new URLSearchParams(search), facets), [search, facets]);
+  // Todas las opciones publicadas: traducen los slugs de la URL a los valores que entiende el api. Hasta que llegan
+  // no se busca nada (sin ellas no se sabe qué significa `?ciudad=merida`).
+  const base = useBaseFacets();
+  const baseFacets = useMemo<Facets>(
+    () => (base.facets ? { states: base.facets.state, cities: base.facets.city, zones: base.facets.zone, types: base.facets.type } : emptyFacets),
+    [base.facets],
+  );
+  const state = useMemo(() => parseSearch(new URLSearchParams(search), baseFacets), [search, baseFacets]);
   const { filters, sort, q, view } = state;
   const parsed = useMemo(() => parseQuery(q), [q]);
 
@@ -87,9 +115,42 @@ export function PropertiesExplorer({ operation }: { operation: Operation }) {
   const update = (patch: Partial<SearchState>) => {
     const next = { ...state, ...patch };
     if (!("page" in patch) && ("filters" in patch || "sort" in patch || "q" in patch)) next.page = 1;
-    router.replace(`${pathname}${toQuery(next)}`, { scroll: false });
+    router.replace(`${pathname}${toQuery(next, baseFacets)}`, { scroll: false });
   };
-  const query = toQuery(state);
+  const query = toQuery(state, baseFacets);
+
+  // Tres consultas con los mismos filtros: la página de resultados, las opciones con sus conteos y los puntos del mapa.
+  const filterQs = useMemo(() => filtersQuery(toSearchInput(operation, state)), [operation, state]);
+  const res = useApiResource(base.ready ? `${filterQs}|${sort}|${state.page}` : null, (signal) =>
+    fetchSearch(filterQs, { sort: SORT_PARAM[sort], page: state.page, pageSize: PAGE_SIZE }, signal),
+  );
+  const facetRes = useApiResource(base.ready ? filterQs : null, (signal) => fetchFacets(filterQs, signal));
+
+  // El mapa trae todos los puntos de los filtros (hasta el tope del api). Solo si hay más de los que caben se vuelve a pedir
+  // con el recuadro visible, y solo mientras no cambien los filtros.
+  const [viewport, setViewport] = useState<{ key: string; bbox: string } | null>(null);
+  const needsBbox = (res.data?.meta.total ?? 0) > MAP_LIMIT;
+  const bbox = needsBbox && viewport?.key === filterQs ? viewport.bbox : null;
+  const mapRes = useApiResource(base.ready && view !== "grid" ? `${filterQs}|${bbox ?? ""}` : null, (signal) => fetchMap(filterQs, bbox, signal));
+  // Se encuadra a los puntos cuando llegan los de otros filtros, no cuando solo cambia el recuadro.
+  const fitKey = (mapRes.dataKey ?? "").split("|")[0] ?? "";
+
+  const retry = () => {
+    if (base.error) base.retry();
+    if (res.error) res.reload();
+    if (facetRes.error) facetRes.reload();
+    if (mapRes.error) mapRes.reload();
+  };
+
+  // Opciones de los filtros con el conteo de lo que daría marcar cada una; mientras llegan, las de la carga inicial.
+  const facets = useMemo<Facets>(() => {
+    const d = facetRes.data ?? base.facets;
+    return d ? { states: d.state, cities: d.city, zones: d.zone, types: d.type } : emptyFacets;
+  }, [facetRes.data, base.facets]);
+  const placeNames = useMemo(
+    () => ({ states: baseFacets.states.map((f) => f.label), cities: baseFacets.cities.map((f) => f.label) }),
+    [baseFacets],
+  );
 
   // Recuerda esta lista para el botón "Volver a resultados" de la ficha.
   useEffect(() => rememberResults(`${pathname}${query}`), [pathname, query]);
@@ -107,47 +168,19 @@ export function PropertiesExplorer({ operation }: { operation: Operation }) {
     };
   }, [open]);
 
-  // `skip` ignora un filtro de lista: así cada opción cuenta lo que daría al marcarla, con lo demás ya aplicado.
-  const matches = useMemo(() => {
-    const rate = filters.currency === "USD" ? USD_RATE : 1;
-    const price: Range = {
-      min: filters.price.min === undefined ? undefined : filters.price.min * rate,
-      max: filters.price.max === undefined ? undefined : filters.price.max * rate,
-    };
-    return (p: ListedProperty, skip?: "states" | "cities" | "zones" | "types") =>
-      (operation === "all" || p.operation === operation) &&
-      matchesQuery(p, parsed) &&
-      (skip === "states" || !filters.states.length || filters.states.includes(p.state)) &&
-      (skip === "cities" || !filters.cities.length || filters.cities.includes(p.city)) &&
-      (skip === "zones" || !filters.zones.length || filters.zones.includes(p.zone)) &&
-      (skip === "types" || !filters.types.length || filters.types.includes(p.type)) &&
-      inRange(p.price, price) &&
-      inRange(p.bedrooms, filters.beds) &&
-      inRange(p.bathrooms, filters.baths) &&
-      inRange(p.area, filters.build) &&
-      inRange(p.landArea, filters.land);
-  }, [filters, operation, parsed]);
+  // La lista trae solo la página actual; el mapa, todos los puntos de los filtros.
+  const pageItems = res.data?.items ?? [];
+  const total = res.data?.meta.total ?? 0;
+  const totalPages = res.data?.meta.totalPages ?? 1;
+  const page = Math.min(state.page, totalPages);
+  const ready = base.ready && res.data !== null;
+  const failed = base.error || res.error;
 
-  const results = useMemo(
-    () =>
-      catalog
-        .filter((p) => matches(p))
-        .sort((a, b) =>
-          sort === "asc" ? a.price - b.price : sort === "desc" ? b.price - a.price : b.publishedAt.localeCompare(a.publishedAt),
-        ),
-    [catalog, matches, sort],
-  );
-
-  const counts = useMemo(() => {
-    const tally = (skip: "states" | "cities" | "zones" | "types", key: "state" | "city" | "zone" | "type") =>
-      catalog.reduce<Record<string, number>>((acc, p) => (matches(p, skip) ? { ...acc, [p[key]]: (acc[p[key]] ?? 0) + 1 } : acc), {});
-    return { states: tally("states", "state"), cities: tally("cities", "city"), zones: tally("zones", "zone"), types: tally("types", "type") };
-  }, [catalog, matches]);
-
-  // El mapa muestra todos los resultados; la lista, solo la página actual.
-  const lastPage = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
-  const page = Math.min(state.page, lastPage);
-  const pageItems = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // Una página que ya no existe (enlace viejo, o se borraron propiedades) vuelve a la última.
+  useEffect(() => {
+    if (!res.loading && res.data && state.page > res.data.meta.totalPages)
+      router.replace(`${pathname}${toQuery({ ...state, page: res.data.meta.totalPages }, baseFacets)}`, { scroll: false });
+  }, [res.loading, res.data, state, baseFacets, pathname, router]);
 
   const isRent = operation === "rent";
   const chips = activeChips(state, isRent);
@@ -178,11 +211,29 @@ export function PropertiesExplorer({ operation }: { operation: Operation }) {
 
   const title = operation === "sale" ? "Propiedades en venta" : operation === "rent" ? "Propiedades en renta" : "Todas las propiedades";
   const crumb = operation === "sale" ? "Venta" : operation === "rent" ? "Renta" : null;
-  const resultsLabel = `${results.length} ${results.length === 1 ? "propiedad" : "propiedades"}`;
+  // Con un error no se muestra el total anterior: sería un dato de otros filtros.
+  const resultsLabel = failed ? "resultados" : `${total} ${total === 1 ? "propiedad" : "propiedades"}`;
 
   const map = (cls: string) => (
     <div className={cls}>
-      <MapView items={results} activeCode={hovered ?? selected} onSelect={selectFromMap} className="h-full" />
+      <MapView
+        points={failed || mapRes.error ? [] : (mapRes.data?.points ?? [])}
+        meta={failed || mapRes.error ? null : (mapRes.data?.meta ?? null)}
+        fitKey={fitKey}
+        activeCode={hovered ?? selected}
+        onSelect={selectFromMap}
+        onViewportChange={(box) => setViewport({ key: filterQs, bbox: box })}
+        className="h-full"
+      />
+    </div>
+  );
+
+  const errorState = (
+    <div role="alert" className="flex flex-col items-start gap-3 rounded-3xl border border-slate-200 bg-white p-6">
+      <p className="text-slate-700">No pudimos cargar las propiedades. Revisa tu conexión e inténtalo de nuevo.</p>
+      <button type="button" onClick={retry} className="btn btn-outline px-4 py-2 text-[0.85rem]">
+        Reintentar
+      </button>
     </div>
   );
 
@@ -213,12 +264,15 @@ export function PropertiesExplorer({ operation }: { operation: Operation }) {
     </div>
   );
 
-  const list = !ready ? (
+  // Mientras llegan los resultados nuevos se siguen mostrando los anteriores, atenuados.
+  const list = failed ? (
+    errorState
+  ) : !ready ? (
     <p className="rounded-3xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Cargando propiedades…</p>
-  ) : results.length === 0 ? (
+  ) : total === 0 && !res.loading ? (
     emptyState
   ) : (
-    <div className="flex flex-col gap-6">
+    <div aria-busy={res.loading} className={`flex flex-col gap-6 transition-opacity ${res.loading ? "opacity-60" : ""}`}>
       {view === "grid" ? (
         <PropertyGrid items={pageItems} cols={3} />
       ) : (
@@ -228,7 +282,7 @@ export function PropertiesExplorer({ operation }: { operation: Operation }) {
           ))}
         </div>
       )}
-      <Pagination page={page} total={results.length} onChange={goToPage} />
+      <Pagination page={page} total={total} onChange={goToPage} />
     </div>
   );
 
@@ -242,7 +296,7 @@ export function PropertiesExplorer({ operation }: { operation: Operation }) {
             <span className="mx-1.5" aria-hidden>/</span>
             {crumb ? (
               <>
-                <Link href={`/properties${toQuery({ ...state, page: 1 })}`} className="hover:text-ink">Propiedades</Link>
+                <Link href={`/properties${toQuery({ ...state, page: 1 }, baseFacets)}`} className="hover:text-ink">Propiedades</Link>
                 <span className="mx-1.5" aria-hidden>/</span>
                 <span className="text-ink" aria-current="page">{crumb}</span>
               </>
@@ -255,8 +309,8 @@ export function PropertiesExplorer({ operation }: { operation: Operation }) {
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-bold tracking-tight text-ink md:text-3xl">{title}</h1>
               <p className="mt-0.5 text-sm text-slate-500">
-                {!ready ? "Cargando propiedades…" : resultsLabel}
-                {q && <> para “{q}”{priceNote && <> ({priceNote})</>}</>}
+                {failed ? "No se pudieron cargar los resultados" : !ready ? "Cargando propiedades…" : resultsLabel}
+                {q && !failed && <> para “{q}”{priceNote && <> ({priceNote})</>}</>}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -294,7 +348,7 @@ export function PropertiesExplorer({ operation }: { operation: Operation }) {
               {tabs.map((t) => (
                 <Link
                   key={t.op}
-                  href={`${t.href}${toQuery({ ...state, page: 1 })}`}
+                  href={`${t.href}${toQuery({ ...state, page: 1 }, baseFacets)}`}
                   aria-current={operation === t.op ? "page" : undefined}
                   className={`${segment} ${operation === t.op ? "bg-ink text-white" : segmentOff}`}
                 >
@@ -389,7 +443,7 @@ export function PropertiesExplorer({ operation }: { operation: Operation }) {
             </button>
           </div>
           <div className="flex-1 overflow-y-auto p-4">
-            <FiltersSidebar facets={facets} filters={filters} counts={counts} isRent={isRent} onChange={(f) => update({ filters: f })} onReset={reset} />
+            <FiltersSidebar facets={facets} filters={filters} isRent={isRent} onChange={(f) => update({ filters: f })} onReset={reset} />
           </div>
           <div className="border-t border-slate-200 bg-white p-4">
             <button type="button" onClick={() => setOpen(false)} className="btn btn-primary w-full px-4 py-3">
@@ -401,7 +455,7 @@ export function PropertiesExplorer({ operation }: { operation: Operation }) {
 
       <SaveSearchModal
         open={saveOpen}
-        initial={draftFromSearch(operation, filters, q, parsed, facets)}
+        initial={draftFromSearch(operation, filters, q, parsed, placeNames)}
         onClose={() => setSaveOpen(false)}
       />
     </main>

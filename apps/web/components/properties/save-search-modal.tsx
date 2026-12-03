@@ -15,7 +15,6 @@ import { formatMxn, USD_RATE } from "@/lib/mock-data";
 import { saveSearch } from "@/lib/saved-searches";
 import { norm, type ParsedQuery } from "@/lib/search";
 import type { Filters } from "./filters-sidebar";
-import type { Facets } from "./url-state";
 
 /** Criterios del modal como texto (vacío = sin dato). Los precios son solo dígitos, en MXN. */
 export interface SearchDraft {
@@ -37,7 +36,8 @@ const TYPE_WORDS: [RegExp, PropertyType][] = [
   [/^(local|comercial)/, "commercial"],
   [/^otro/, "other"],
 ];
-const typeOf = (s: string) => TYPE_WORDS.find(([re]) => re.test(norm(s)))?.[1];
+/** Acepta el valor del enum (`house`, de los filtros del explorador), la etiqueta o una palabra del buscador. */
+const typeOf = (s: string) => PROPERTY_TYPES.find((t) => t === s) ?? TYPE_WORDS.find(([re]) => re.test(norm(s)))?.[1];
 
 /** Primer valor del catálogo que aparece escrito en el buscador ("casa en mérida" → "Mérida"). */
 const named = (text: string, options: string[]) => options.find((o) => text.includes(norm(o))) ?? "";
@@ -51,7 +51,7 @@ export function draftFromSearch(
   filters: Filters,
   q: string,
   parsed: ParsedQuery,
-  facets: Pick<Facets, "states" | "cities">,
+  facets: { states: string[]; cities: string[] },
 ): SearchDraft {
   const text = norm(q);
   const one = (list: string[]) => (list.length === 1 ? list[0]! : "");
