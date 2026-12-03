@@ -280,3 +280,15 @@ Lista guardada en la cuenta (hasta 4 propiedades); solo cuentas reales. Mismo si
 - **Avisos** (`amber-50`): venta y renta mezcladas («Precios no comparables») y menos de 2 propiedades disponibles. Una propiedad ya no disponible se ve en gris con su motivo (Vendida, Rentada, En pausa, Retirada) y solo permite «Quitar».
 - **Estados**: carga con bloque `animate-pulse`; vacío con explicación y «Ver propiedades»; error con «Reintentar»; «Vaciar comparador» pide confirmación (`ConfirmDialog`, rojo).
 - **Omitido por no tener datos reales**: puntuaciones, «mejor opción», rendimiento, plusvalía, cercanía a servicios y enlace para compartir.
+
+## Asesores (`/asesores`, `/profile/[id]/asesor`, `/admin/asesores`) — nota COSAVE
+
+Directorio público y alta de asesores. Mismo sistema visual (`ink`/`azure`, escala `slate`, `btn btn-*`, `card-surface`).
+
+- **Directorio** (`app/asesores/page.tsx`): barra con búsqueda por nombre o empresa y selector de municipio (las opciones salen de las propiedades publicadas), cuadrícula de tarjetas 1/2/3 columnas y `Pagination`. Carga con tarjetas `animate-pulse`; vacío con invitación a «Soy asesor: pedir mi alta»; error con «Reintentar».
+- **Tarjeta** (`professional-card.tsx`): iniciales en círculo `sky-50`/`azure` (no hay fotos), nombre, empresa, bio a 3 líneas, municipios y sello «Verificado por COSAVE» (`emerald-50`); solo aparece en aprobados.
+- **Perfil público** (`app/asesores/[id]`): tarjeta con nombre, empresa, bio, municipios como chips y teléfono solo si lo permitió; si no, un aviso honesto de que aún no hay otra forma de contacto.
+- **Mi perfil de asesor** (`/profile/[id]/asesor`, solo el dueño con cuenta real): tarjeta de estado (Pendiente `sky`, Aprobado `emerald`, Necesita cambios `amber` con el motivo) y el formulario. Alta y reenvío piden confirmación (`ConfirmDialog`); la licencia queda bloqueada al aprobarse.
+- **Admin** (`/admin/asesores`): tabla igual a la de solicitudes con filtro por estado y paginación; Aprobar, Rechazar y Suspender abren confirmación; rechazar y suspender exigen motivo y suspender es rojo.
+- **Entradas**: «Buscar un asesor» y «Soy asesor» en el pie, enlace «Ver el directorio de asesores» en la tarjeta de `/quiero-vender`, y «Mi perfil de asesor» en la barra lateral del perfil.
+- **Omitido por no tener datos reales**: foto, reseñas, calificaciones, número de operaciones, años de experiencia, idiomas y especialidades.

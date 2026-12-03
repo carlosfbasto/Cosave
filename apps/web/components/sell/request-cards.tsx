@@ -81,6 +81,11 @@ function RequestCard({ card, open, loading, onChanged }: { card: (typeof CARDS)[
         <div className="min-w-0 flex-1">
           <h2 className="text-[1.05rem] font-semibold text-ink">{card.title}</h2>
           <p className="mt-1 text-sm text-slate-500">{card.text}</p>
+          {card.kind === "find_agent" && (
+            <p className="mt-1 text-sm">
+              <Link href="/asesores" className="font-semibold text-azure hover:underline">Ver el directorio de asesores</Link>
+            </p>
+          )}
         </div>
       </div>
 

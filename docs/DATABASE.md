@@ -31,7 +31,7 @@ erDiagram
 | Tabla | Para qué sirve |
 |---|---|
 | **Profile** | Usuario (id = uuid de Supabase Auth), con teléfono y ciudad opcionales. Rol: comprador, vendedor, asesor, admin. |
-| **Professional** | Datos extra del asesor inmobiliario (empresa, licencia, verificado). |
+| **Professional** | Perfil del asesor inmobiliario y su solicitud de alta: empresa, bio, licencia (solo la ve el admin), `status` (`pending` · `approved` · `rejected`), motivo y fecha de revisión, municipios de atención y `showPhone`. Solo `approved` sale en el directorio público. Migración `20261203010000_asesores`: sustituye `verified` por `status` (lo verificado pasa a aprobado). |
 | **Property** | La propiedad: tipo, operación (venta/renta), estado, precio, `maintenanceFee` (cuota mensual de mantenimiento; solo departamentos y propiedades en privada, si deja de aplicar el api la borra), `publicCode` (COS-000001). |
 | **PropertyLocation** | Estado, ciudad, zona, dirección, código postal (5 dígitos; opcional en borrador, obligatorio para enviar a revisión), coordenadas (`latitude`/`longitude`, elegidas en el mapa al publicar). Separada para indexar búsquedas por ciudad. |
 | **PropertyFeatures** | Recámaras, baños, estacionamientos, m² de terreno y construcción. `amenities` (características: alberca, andén de carga…) y `materials` (materiales de construcción) son listas `text[]` con **claves** del catálogo `AMENITIES` / `MATERIALS` de `packages/shared`; el api solo acepta claves del catálogo y descarta las que no aplican al tipo de inmueble. |

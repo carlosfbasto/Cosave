@@ -12,6 +12,7 @@ const links = (id: string): { href: string; label: string; icon: ProfileIconName
   { href: `/profile/${id}/pedidos`, label: "Consultas", icon: "chat", own: true },
   { href: `/profile/${id}/busquedas`, label: "Mis búsquedas guardadas", icon: "search", own: true },
   { href: `/profile/${id}/solicitudes`, label: "Mis solicitudes", icon: "mail", own: true },
+  { href: `/profile/${id}/asesor`, label: "Mi perfil de asesor", icon: "user", own: true },
   { href: `/profile/${id}/publicados`, label: "Publicados", icon: "home" },
 ];
 

@@ -73,10 +73,13 @@ function Nav() {
     );
   }
 
+  // «Asesores» también está activo en el perfil de un asesor (/asesores/[id]).
+  const isCurrent = (href: string) => pathname === href || (href === "/asesores" && pathname.startsWith("/asesores/"));
   const cls = (active: boolean) => `${base} ${active ? current : idle}`;
   const links = [
     { href: "/home", label: "Inicio" },
     { href: "/properties", label: "Ver propiedades" },
+    { href: "/asesores", label: "Asesores" },
     { href: "/quienes-somos", label: "¿Quiénes somos?" },
   ];
   const guest = !demo && !loading && !session;
@@ -98,7 +101,7 @@ function Nav() {
 
         <div className="hidden items-center gap-1 lg:flex">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} aria-current={pathname === l.href ? "page" : undefined} className={cls(pathname === l.href)}>
+            <Link key={l.href} href={l.href} aria-current={isCurrent(l.href) ? "page" : undefined} className={cls(isCurrent(l.href))}>
               {l.label}
             </Link>
           ))}
@@ -183,7 +186,7 @@ function Nav() {
           </div>
           <div className="flex flex-col gap-1">
             {links.map((l) => (
-              <Link key={l.href} href={l.href} aria-current={pathname === l.href ? "page" : undefined} className={cls(pathname === l.href)}>
+              <Link key={l.href} href={l.href} aria-current={isCurrent(l.href) ? "page" : undefined} className={cls(isCurrent(l.href))}>
                 {l.label}
               </Link>
             ))}
