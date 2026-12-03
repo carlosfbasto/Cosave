@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { isOpenSellerRequestStatus, OPEN_SELLER_REQUEST_STATUSES, type SellerRequestKind, type SellerRequestStatus } from "@cosave/shared";
 import { HttpError } from "./errors.js";
+import { createdNotices, statusChangedNotices } from "./seller-request-notifications.js";
 
 /**
  * Solicitudes de atención del cliente (`SellerRequest`).
@@ -64,10 +65,17 @@ export async function createSellerRequest(db: Db, sellerId: string, input: { kin
       await lockSellerRequest(tx, sellerId, input.kind);
       const existing = await tx.sellerRequest.findFirst({ where: { sellerId, kind: input.kind, status: { in: OPEN } }, select: { id: true } });
       if (existing) throw alreadyOpen("Ya tienes una solicitud abierta de este tipo. Podrás crear otra cuando se cierre.");
-      return tx.sellerRequest.create({
+      const created = await tx.sellerRequest.create({
         data: { sellerId, kind: input.kind, ...(input.notes !== undefined && { notes: input.notes }) },
         select: PUBLIC_SELECT,
       });
+      // Avisos en la misma transacción: si algo falla después, no quedan avisos de una solicitud que no existe.
+      const seller = await tx.profile.findUnique({ where: { id: sellerId }, select: { fullName: true } });
+      const admins = await tx.profile.findMany({ where: { role: "admin", id: { not: sellerId } }, select: { id: true } });
+      await tx.notification.createMany({
+        data: createdNotices({ sellerId, sellerName: seller?.fullName, kind: input.kind, adminIds: admins.map((a) => a.id) }),
+      });
+      return created;
     }, TX_OPTIONS);
   } catch (err) {
     return mapBusyError(err);
@@ -95,7 +103,8 @@ export async function listSellerRequests(db: Db, sellerId: string, page: number,
  * se comprueba que no haya otra abierta del mismo tipo y persona (excluyendo esta misma). El resto de transiciones,
  * incluida `open` → `assigned`, no cambia.
  *
- * No toca `agentId`: hoy `assigned` es solo una etiqueta de estado, sin asesor asociado (decisión pendiente).
+ * No toca `agentId`: hoy `assigned` («En proceso») significa que un administrador de COSAVE atiende la solicitud,
+ * sin asesor asociado (decisión del 2-dic-2026; ver PROJECT_STATUS.md, sección 7).
  */
 export async function changeSellerRequestStatus(db: Db, id: string, status: SellerRequestStatus) {
   const found = await db.sellerRequest.findUnique({ where: { id }, select: { sellerId: true, kind: true } });
@@ -114,7 +123,11 @@ export async function changeSellerRequestStatus(db: Db, id: string, status: Sell
         });
         if (other) throw alreadyOpen("Esta persona ya tiene otra solicitud abierta de este tipo. Ciérrala antes de reabrir esta.");
       }
-      return tx.sellerRequest.update({ where: { id }, data: { status }, select: { id: true, kind: true, status: true } });
+      const updated = await tx.sellerRequest.update({ where: { id }, data: { status }, select: { id: true, kind: true, status: true } });
+      // Aviso a quien la pidió, solo si el estado cambió de verdad. Va en la misma transacción que el cambio.
+      const notices = statusChangedNotices({ sellerId: found.sellerId, kind: found.kind, from: current.status, to: status });
+      if (notices.length > 0) await tx.notification.createMany({ data: notices });
+      return updated;
     }, TX_OPTIONS);
   } catch (err) {
     return mapBusyError(err);

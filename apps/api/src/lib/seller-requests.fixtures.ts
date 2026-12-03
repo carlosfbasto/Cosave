@@ -16,7 +16,19 @@ export interface Row {
   createdAt: Date;
 }
 
-type Where = { sellerId?: string; kind?: string; status?: string | { in: string[] }; id?: string | { not: string } };
+/** Aviso tal como lo recibe `notification.createMany`. */
+export interface NoticeRow {
+  userId: string;
+  channel: string;
+  status?: string;
+  subject: string;
+  body: string;
+  sentAt?: Date | string | null;
+  matchPropertyId?: string | null;
+  matchSavedSearchId?: string | null;
+}
+
+type Where ={ sellerId?: string; kind?: string; status?: string | { in: string[] }; id?: string | { not: string } };
 
 const matches = (r: Row, w: Where = {}): boolean =>
   (w.sellerId === undefined || r.sellerId === w.sellerId) &&
@@ -31,6 +43,8 @@ const pick = (r: Row, select?: Record<string, unknown>): Partial<Row> =>
 export function createFakeDb() {
   const rows: Row[] = [];
   const roles = new Map<string, string>();
+  const names = new Map<string, string>();
+  const notifications: NoticeRow[] = [];
   let tick = 0;
   const state = {
     /** Registro ordenado de lo que pasó (cerrojo, lecturas, escrituras) para comprobar el orden. */
@@ -85,15 +99,40 @@ export function createFakeDb() {
     return 1;
   };
 
-  const tx = { sellerRequest, $executeRaw: executeRaw };
+  /** Perfiles para los avisos: el rol sale de `roles` y el nombre de `names`. */
+  const profile = {
+    async findUnique({ where }: { where: { id: string } }) {
+      state.calls.push("profile.findUnique");
+      return { fullName: names.get(where.id) ?? "" };
+    },
+    async findMany({ where }: { where: { role: string; id?: { not: string } } }) {
+      state.calls.push("profile.findMany");
+      return [...roles].filter(([id, role]) => role === where.role && id !== where.id?.not).map(([id]) => ({ id }));
+    },
+  };
+
+  /** Avisos guardados (M1, etapa 2). */
+  const notification = {
+    async createMany({ data }: { data: NoticeRow[] }) {
+      state.calls.push("notification.createMany");
+      notifications.push(...data);
+      return { count: data.length };
+    },
+  };
+
+  const tx = { sellerRequest, profile, notification, $executeRaw: executeRaw };
 
   return {
     rows,
     roles,
+    names,
+    notifications,
     state,
     sellerRequest,
+    notification,
     $executeRaw: executeRaw,
     profile: {
+      ...profile,
       async upsert({ where }: { where: { id: string } }) {
         return { id: where.id, role: roles.get(where.id) ?? "buyer" };
       },

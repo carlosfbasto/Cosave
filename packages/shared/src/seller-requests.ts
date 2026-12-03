@@ -31,6 +31,20 @@ export const SELLER_REQUEST_STATUS_LABEL: Record<SellerRequestStatus, string> = 
   closed: "Cerrada",
 };
 
+/** Qué pidió, dicho a la persona que hizo la solicitud: «Tu solicitud para {etiqueta}…». */
+export const SELLER_REQUEST_KIND_LABEL: Record<SellerRequestKind, string> = {
+  self_publish: "publicar por tu cuenta",
+  find_agent: "encontrar un asesor",
+  services: "recibir información sobre servicios",
+};
+
+/** Qué pidió, dicho al administrador: «{nombre} pidió {etiqueta}». */
+export const SELLER_REQUEST_KIND_ADMIN_LABEL: Record<SellerRequestKind, string> = {
+  self_publish: "publicar por su cuenta",
+  find_agent: "encontrar un asesor",
+  services: "recibir información sobre servicios",
+};
+
 /**
  * Cuerpo de `POST /seller-requests`. Estricto: `sellerId`, `status`, `agentId` u otros campos dan 422.
  * Las notas se recortan antes de medir su largo; si quedan vacías cuentan como "sin notas".

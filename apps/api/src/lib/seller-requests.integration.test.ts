@@ -21,7 +21,8 @@ import { assertLocalTestServer, assertSafeTestDatabase, inspectServer, withPool 
  * si la base no contiene "test", si la URL lleva `host=`, o si el propio servidor dice que no es esta máquina.
  *
  * Limpieza: cada ejecución genera un identificador único (RUN_ID) y solo borra los perfiles que ELLA creó,
- * por id concreto Y con el correo `m1-test-<RUN_ID>-…@example.invalid`. Nada más. Las solicitudes caen en cascada.
+ * por id concreto Y con el correo `m1-test-<RUN_ID>-…@example.invalid`. Nada más. Las solicitudes y los avisos caen en cascada.
+ * Ojo: si la base de pruebas tuviera perfiles `admin` ajenos a la ejecución, recibirían avisos que esta limpieza no borra.
  */
 const url = process.env["TEST_DATABASE_URL"];
 
@@ -327,5 +328,69 @@ suite("solicitudes: concurrencia real en PostgreSQL", () => {
       await h.done;
       expect(await openCount(u, "services")).toBe(0);
     }, 40_000);
+  });
+
+  describe("7. avisos (M1, etapa 2): se revierten junto con la solicitud", () => {
+    /**
+     * Un `Db` que usa la transacción REAL pero falla justo DESPUÉS de guardar los avisos: si los avisos no estuvieran
+     * dentro de la transacción, quedarían escritos. `written` registra cuántos alcanzó a guardar antes del fallo.
+     */
+    const failAfterNotices = () => {
+      const seen = { written: 0 };
+      const db = {
+        sellerRequest: prisma.sellerRequest,
+        $transaction: (fn: (tx: Prisma.TransactionClient) => Promise<unknown>, options?: Parameters<PrismaClient["$transaction"]>[1]) =>
+          prisma.$transaction(
+            (tx) =>
+              fn(
+                new Proxy(tx, {
+                  get(target, prop, receiver) {
+                    if (prop !== "notification") return Reflect.get(target, prop, receiver);
+                    return {
+                      createMany: async (args: Prisma.NotificationCreateManyArgs) => {
+                        seen.written = (await target.notification.createMany(args)).count;
+                        throw new Error("falla después de guardar los avisos");
+                      },
+                    };
+                  },
+                }),
+              ),
+            options,
+          ),
+      } as unknown as PrismaClient;
+      return { db, seen };
+    };
+    const newAdmin = async () => {
+      const id = await newUser();
+      await prisma.profile.update({ where: { id }, data: { role: "admin" } });
+      return id;
+    };
+    const noticesFor = (ids: string[]) => prisma.notification.count({ where: { userId: { in: ids } } });
+
+    it("control: crear guarda el acuse y el aviso al admin", async () => {
+      const [u, admin] = [await newUser(), await newAdmin()];
+      await createSellerRequest(prisma, u, { kind: "services" });
+      expect(await noticesFor([u])).toBe(1);
+      expect(await noticesFor([admin])).toBe(1);
+    });
+
+    it("crear: un fallo después de guardar los avisos no deja ni la solicitud ni los avisos", async () => {
+      const [u, admin] = [await newUser(), await newAdmin()];
+      const { db, seen } = failAfterNotices();
+      await expect(createSellerRequest(db, u, { kind: "services" })).rejects.toThrow("falla después de guardar los avisos");
+      expect(seen.written, "los avisos sí llegaron a escribirse dentro de la transacción").toBeGreaterThanOrEqual(2);
+      expect(await noticesFor([u, admin])).toBe(0);
+      expect(await prisma.sellerRequest.count({ where: { sellerId: u } })).toBe(0);
+    });
+
+    it("cambiar estado: un fallo después de guardar el aviso no deja el aviso ni el cambio", async () => {
+      const u = await newUser();
+      const id = await closedRow(u, "find_agent");
+      const { db, seen } = failAfterNotices();
+      await expect(changeSellerRequestStatus(db, id, "assigned")).rejects.toThrow("falla después de guardar los avisos");
+      expect(seen.written).toBe(1);
+      expect(await noticesFor([u])).toBe(0);
+      expect((await prisma.sellerRequest.findUnique({ where: { id }, select: { status: true } }))!.status).toBe("closed");
+    });
   });
 });
