@@ -7,6 +7,7 @@ export * from "./text-search.js";
 export * from "./property-search.js";
 export * from "./search-facets.js";
 export * from "./seller-requests.js";
+export * from "./professionals.js";
 
 export const USER_ROLES = ["buyer", "seller", "agent", "admin"] as const;
 export const PROPERTY_STATUSES = ["draft", "pending", "published", "paused", "sold", "rented", "rejected", "archived"] as const;
@@ -329,6 +330,8 @@ export const AUDIT_ACTIONS = [
   "property.archived_by_admin",
   "property.image_deleted",
   "property.edited",
+  "professional.reviewed",
+  "professional.suspended",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -338,6 +341,8 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   "property.archived_by_admin": "Publicación retirada por COSAVE",
   "property.image_deleted": "Foto eliminada",
   "property.edited": "Edición de propiedad publicada",
+  "professional.reviewed": "Revisión de solicitud de asesor",
+  "professional.suspended": "Asesor suspendido",
 };
 
 // ---------------------------------------------------------------------------------------------

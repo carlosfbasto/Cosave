@@ -18,6 +18,13 @@ enum UserRole {
   admin
 }
 
+/// Estado de la solicitud de alta de un asesor.
+enum ProfessionalStatus {
+  pending
+  approved
+  rejected
+}
+
 enum PropertyType {
   house
   land
@@ -96,18 +103,29 @@ model Profile {
   professional    Professional?
 }
 
+/// Perfil profesional de un asesor. `status` es el estado de la solicitud de alta: solo `approved` sale en el directorio.
 model Professional {
-  id          String   @id @default(uuid()) @db.Uuid
-  profileId   String   @unique @db.Uuid
-  companyName String?
-  bio         String?
-  licenseNo   String?
-  verified    Boolean  @default(false)
-  createdAt   DateTime @default(now())
+  id           String             @id @default(uuid()) @db.Uuid
+  profileId    String             @unique @db.Uuid
+  companyName  String?
+  bio          String?
+  /// Solo la ven la propia persona y el admin.
+  licenseNo    String?
+  status       ProfessionalStatus @default(pending)
+  /// Motivo del rechazo, visible para la persona.
+  reviewNote   String?
+  reviewedAt   DateTime?
+  /// Municipios donde atiende (del catálogo de propiedades publicadas).
+  serviceAreas String[]           @default([])
+  /// El directorio muestra el teléfono del perfil solo si es verdadero.
+  showPhone    Boolean            @default(false)
+  createdAt    DateTime           @default(now())
 
   profile        Profile         @relation(fields: [profileId], references: [id], onDelete: Cascade)
   properties     Property[]      @relation("PropertyAgent")
   sellerRequests SellerRequest[]
+
+  @@index([status, reviewedAt])
 }
 
 model Property {

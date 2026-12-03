@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
-import { AUDIT_ACTIONS, canTransition, IMAGE_LIMITS, PROPERTY_STATUSES, sellerRequestStatusSchema, userRoleSchema } from "@cosave/shared";
+import { AUDIT_ACTIONS, canTransition, IMAGE_LIMITS, professionalReviewSchema, professionalStatusSchema, PROPERTY_STATUSES, sellerRequestStatusSchema, userRoleSchema } from "@cosave/shared";
 import { auditCreate } from "../lib/audit.js";
 import { env } from "../lib/env.js";
 import { handler, HttpError } from "../lib/errors.js";
+import { reviewProfessional } from "../lib/professionals.js";
 import { moveStatus } from "../lib/property-service.js";
 import { ownerView, propertyInclude } from "../lib/property-view.js";
 import { prisma } from "../lib/prisma.js";
@@ -217,6 +218,41 @@ adminRouter.patch(
     // Reabrir una cerrada no puede dejar dos abiertas del mismo tipo para la misma persona (ver lib/seller-requests.ts).
     const data = await changeSellerRequestStatus(prisma, id, status);
     res.json({ data });
+  }),
+);
+
+/** Solicitudes de alta de asesores. La licencia y el correo solo los ve el admin. */
+adminRouter.get(
+  "/professionals",
+  handler(async (req, res) => {
+    const { status, page, pageSize } = z
+      .object({ status: professionalStatusSchema.optional(), page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20) })
+      .parse(req.query);
+    const where = status ? { status } : {};
+    const [data, total] = await Promise.all([
+      prisma.professional.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: {
+          id: true, status: true, companyName: true, bio: true, licenseNo: true, serviceAreas: true, showPhone: true, reviewNote: true, reviewedAt: true, createdAt: true,
+          profile: { select: { fullName: true, email: true, phone: true, role: true } },
+        },
+      }),
+      prisma.professional.count({ where }),
+    ]);
+    res.json({ data, meta: { page, pageSize, total } });
+  }),
+);
+
+/** Aprobar, rechazar (con motivo) o suspender. Rol, bitácora y aviso van en la misma transacción. */
+adminRouter.patch(
+  "/professionals/:id",
+  handler(async (req, res) => {
+    const id = z.string().uuid().parse(req.params["id"]);
+    const review = professionalReviewSchema.parse(req.body);
+    res.json({ data: await reviewProfessional(prisma, req.user!.id, id, review) });
   }),
 );
 
