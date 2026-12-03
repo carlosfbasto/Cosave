@@ -75,7 +75,16 @@ describe("candado", () => {
   it("crear toma el candado ANTES de comprobar duplicados y de escribir", async () => {
     const db = createFakeDb();
     await createSellerRequest(asDb(db), A, { kind: "services" });
-    expect(db.state.calls).toEqual(["lock_timeout", `lock:${sellerRequestLockKey(A, "services")}`, "findFirst", "create"]);
+    expect(db.state.calls).toEqual([
+      "lock_timeout",
+      `lock:${sellerRequestLockKey(A, "services")}`,
+      "findFirst",
+      "create",
+      // Avisos (etapa 2): después de escribir, dentro de la misma transacción.
+      "profile.findUnique",
+      "profile.findMany",
+      "notification.createMany",
+    ]);
     expect(db.state.txOptions).toEqual([TX_OPTIONS]);
   });
 
@@ -90,6 +99,7 @@ describe("candado", () => {
       "findUnique", // relectura con el candado tomado
       "findFirst", // búsqueda de otra abierta
       "update",
+      "notification.createMany", // aviso al solicitante (closed → open), dentro de la transacción
     ]);
   });
 });

@@ -45,7 +45,7 @@ Respuestas exitosas: `{ "data": ..., "meta": ... }`. Error de validación: 422 c
 | 5 ✅ | `PATCH /notifications/:id/read` · `POST /notifications/read-all` · `DELETE /notifications/:id` | Marcar uno o todos como leídos (204) / eliminar uno propio (204; 404 si no es tuyo) |
 | 5 ✅ (M1) | `POST /seller-requests` | Solicitud general de atención (ver «Solicitudes de atención»). Body estricto `{ kind, notes? }`, `kind` = `self_publish` · `find_agent` · `services`; notas opcionales, recortadas, máx. 500. Requiere cuenta, sin rol. 201 con `{ id, kind, status, notes, createdAt }`; 409 `request_already_open` si ya tienes una `open`/`assigned` de ese tipo; 422 con campos no permitidos; 503 `busy` si el sistema está ocupado |
 | 5 ✅ (M1) | `GET /seller-requests?page&pageSize` | **Solo mis solicitudes** (filtra por el usuario del token; no admite filtrar por otra persona). Más recientes primero, `pageSize` 1–50 (defecto 20), `meta` con `total`. Sin `sellerId` ni `agentId` |
-| 5 ✅ | `GET /admin/seller-requests?status&page&pageSize` · `PATCH /admin/seller-requests/:id` | Solo admin. Listar todas / `{ status }` = `open` · `assigned` · `closed`. **Reabrir** una `closed` (a `open` o `assigned`) responde 409 `request_already_open` si esa persona ya tiene otra abierta del mismo tipo; las demás transiciones no cambian. No asigna asesor (`agentId` no se toca): `assigned` es solo la etiqueta «En proceso» y no asigna automáticamente a nadie; su significado funcional se resolverá antes de implementar las pantallas |
+| 5 ✅ | `GET /admin/seller-requests?status&page&pageSize` · `PATCH /admin/seller-requests/:id` | Solo admin. Listar todas / `{ status }` = `open` · `assigned` · `closed`. **Reabrir** una `closed` (a `open` o `assigned`) responde 409 `request_already_open` si esa persona ya tiene otra abierta del mismo tipo; las demás transiciones no cambian. No asigna asesor (`agentId` no se toca) ni asigna automáticamente a nadie. `assigned` («En proceso») significa que **un administrador de COSAVE ya atiende la solicitud** (decisión del 2-dic-2026, por fases: cuando exista el alta de asesores, en `find_agent` pasará a significar «asesor asignado» y llenará `agentId`) |
 | 5 | `GET /professionals` | Asesores (planeado) |
 
 ### Solicitudes de atención (`SellerRequest`)
@@ -58,6 +58,19 @@ Es una **solicitud general de atención del cliente**, no un expediente de una p
 **Una abierta por tipo y persona.** `open` y `assigned` cuentan como abiertas; con la anterior `closed` se puede crear otra. Estados visibles: Pendiente (`open`) · En proceso (`assigned`) · Cerrada (`closed`).
 
 **Cómo se garantiza (sin migración).** Crear y reabrir toman el mismo candado de PostgreSQL (`pg_advisory_xact_lock`) por persona y tipo, dentro de una transacción `ReadCommitted` corta, y solo después comprueban si ya hay una abierta. Si el candado tarda más de 3 s o la transacción se agota, se responde 503 `busy` (fallo técnico, no un 409 de negocio). **Límites:** el candado solo protege si *todas* las operaciones que abren o reabren lo respetan (hoy: `lib/seller-requests.ts`); una escritura directa en la tabla lo esquiva, y **no equivale a una restricción única de la base de datos**. El tope práctico (3 abiertas por persona, una por tipo) **no es un límite de peticiones**: no sustituye al rate limiting de la Etapa 6.
+
+**Avisos (M1, etapa 2).** Solo `in_app` (campana, `GET /notifications`), creados ya entregados (`sent`), **sin correo, sin enlaces y sin copiar las notas** del cliente. Se escriben en la **misma transacción** que la solicitud o el cambio de estado, así que un 409, un 503 o cualquier error no deja avisos sueltos (`lib/seller-request-notifications.ts`). Las respuestas de los endpoints no cambian.
+
+| Evento | Quién lo recibe | Asunto |
+|---|---|---|
+| `POST /seller-requests` | Cada perfil `admin`, excepto quien la pidió | Nueva solicitud de atención («{nombre} pidió {tipo}…») |
+| `POST /seller-requests` | Quien la pidió | Recibimos tu solicitud |
+| `PATCH` admin → `assigned` | Quien la pidió | Tu solicitud está en proceso |
+| `PATCH` admin → `closed` | Quien la pidió | Tu solicitud se cerró |
+| `PATCH` admin → `open` | Quien la pidió | Tu solicitud está pendiente |
+| `PATCH` con el mismo estado | Nadie | — |
+
+Los textos de cada tipo están en `packages/shared` (`SELLER_REQUEST_KIND_LABEL` para el cliente y `SELLER_REQUEST_KIND_ADMIN_LABEL` para el admin).
 
 ## Búsqueda en el servidor (`GET /properties/search`)
 
