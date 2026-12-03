@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { isOpenSellerRequestStatus, type SellerRequestKind, type SellerRequestStatus } from "@cosave/shared";
-import { api, ApiError } from "./api";
+import { api, apiRaw, ApiError } from "./api";
 
 /** Solicitud general de atención (`/seller-requests`). Solo existe con cuenta real: las demo no la usan. */
 export interface SellerRequestItem {
@@ -31,6 +31,12 @@ export function sellerRequestErrorMessage(e: unknown): string {
     if (e.status === 401) return "Tu sesión terminó. Inicia sesión de nuevo.";
   }
   return "No se pudo enviar la solicitud. Revisa tu conexión e inténtalo de nuevo.";
+}
+
+/** Una página de mis solicitudes (`GET /seller-requests?page&pageSize`): solo las de la sesión, más recientes primero. */
+export async function fetchMySellerRequestsPage(page: number, pageSize: number, signal: AbortSignal): Promise<{ items: SellerRequestItem[]; total: number }> {
+  const body = await apiRaw<{ data: SellerRequestItem[]; meta: { total: number } }>(`/seller-requests?page=${page}&pageSize=${pageSize}`, { signal });
+  return { items: body.data, total: body.meta.total };
 }
 
 /** Mis solicitudes (más recientes primero) y cómo recargarlas. */

@@ -9,15 +9,15 @@ function pages(current: number, total: number): (number | null)[] {
 
 const btnCls = "grid h-9 min-w-9 cursor-pointer place-items-center rounded-lg px-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40";
 
-/** `total` y `page` vienen del servidor, que pagina con este mismo tamaño (`pageSize` = `PAGE_SIZE`). */
-export function Pagination({ page, total, onChange }: { page: number; total: number; onChange: (page: number) => void }) {
-  const last = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(page * PAGE_SIZE, total);
+/** `total` y `page` vienen del servidor, que pagina con el mismo `pageSize` (por defecto `PAGE_SIZE`). */
+export function Pagination({ page, total, onChange, pageSize = PAGE_SIZE, noun = ["propiedad", "propiedades"] }: { page: number; total: number; onChange: (page: number) => void; pageSize?: number; noun?: [string, string] }) {
+  const last = Math.max(1, Math.ceil(total / pageSize));
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
   return (
     <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
       <p className="text-sm text-slate-500">
-        Mostrando <span className="font-semibold text-ink">{from}–{to}</span> de <span className="font-semibold text-ink">{total}</span> {total === 1 ? "propiedad" : "propiedades"}
+        Mostrando <span className="font-semibold text-ink">{from}–{to}</span> de <span className="font-semibold text-ink">{total}</span> {total === 1 ? noun[0] : noun[1]}
       </p>
       {last > 1 && (
         <nav aria-label="Páginas de resultados" className="flex items-center gap-1">

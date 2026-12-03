@@ -5,12 +5,13 @@ import { usePathname } from "next/navigation";
 import { useCurrentUser } from "@/lib/current-user";
 import { ProfileIcon, type ProfileIconName } from "@/components/user/profile-icons";
 
-/** `own`: solo el dueño del perfil la ve (favoritos, consultas y búsquedas guardadas son privados). */
+/** `own`: solo el dueño del perfil la ve (favoritos, consultas, búsquedas guardadas y solicitudes son privados). */
 const links = (id: string): { href: string; label: string; icon: ProfileIconName; own?: true }[] => [
   { href: `/profile/${id}`, label: "Perfil", icon: "user" },
   { href: `/favorites/${id}`, label: "Favoritos", icon: "heart", own: true },
   { href: `/profile/${id}/pedidos`, label: "Consultas", icon: "chat", own: true },
   { href: `/profile/${id}/busquedas`, label: "Mis búsquedas guardadas", icon: "search", own: true },
+  { href: `/profile/${id}/solicitudes`, label: "Mis solicitudes", icon: "mail", own: true },
   { href: `/profile/${id}/publicados`, label: "Publicados", icon: "home" },
 ];
 
