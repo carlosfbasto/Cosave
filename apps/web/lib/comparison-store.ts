@@ -4,7 +4,9 @@ import type { ComparisonItem } from "@cosave/shared";
  * Almacén del comparador, sin React ni red (la red se inyecta), para poder ejercitarlo aparte.
  *
  * Regla anti-carrera: cada lectura y cada cambio local sube `version`. Una lectura solo se aplica si, al llegar,
- * sigue siendo la más reciente; así una respuesta lenta nunca pisa un cambio posterior ni deja marcadores sin completar.
+ * sigue siendo la más reciente; así una respuesta lenta nunca pisa un cambio posterior.
+ * Pero una lectura descartada podría dejar marcadores sin completar, así que un alta exitosa marca la lista como
+ * `dirty` y, cuando termina la ÚLTIMA operación en curso, se lee de nuevo hasta que una lectura se aplique.
  */
 export interface ComparisonState {
   userId: string | null;
@@ -35,6 +37,8 @@ export function createComparisonStore(io: ComparisonIo) {
   let state: ComparisonState = EMPTY_COMPARISON;
   let version = 0;
   let initialFor: string | null = null;
+  let inFlight = 0;
+  let dirty = false;
   const listeners = new Set<() => void>();
   const set = (next: ComparisonState) => {
     state = next;
@@ -48,7 +52,10 @@ export function createComparisonStore(io: ComparisonIo) {
     const mine = ++version;
     try {
       const items = await io.list();
-      if (mine === version) set({ userId, items, loaded: true, failed: false });
+      if (mine === version) {
+        set({ userId, items, loaded: true, failed: false });
+        dirty = false;
+      }
     } catch {
       if (mine === version) set({ userId, items: [], loaded: true, failed: true });
     } finally {
@@ -59,18 +66,24 @@ export function createComparisonStore(io: ComparisonIo) {
   /** Cambia la lista al instante; si el api falla, deshace SOLO ese cambio y avisa. */
   async function mutate(userId: string, run: () => Promise<unknown>, optimistic: (l: ComparisonItem[]) => ComparisonItem[], undo: () => void, fallback: string, refresh: boolean): Promise<boolean> {
     version++;
+    inFlight++;
     set({ ...state, userId, items: optimistic(state.items) });
+    let ok = true;
     try {
       await run();
+      if (refresh) dirty = true;
     } catch (err) {
+      ok = false;
       version++;
       undo();
       io.fail(err, fallback);
-      return false;
+    } finally {
+      inFlight--;
     }
     // El api solo devuelve la lista completa con GET: se lee de nuevo para tener los datos reales de lo agregado.
-    if (refresh) await load(userId, true);
-    return true;
+    // Solo cuando no queda otra operación en curso (esa se encargará) y mientras haya algo sin confirmar.
+    for (let tries = 0; dirty && inFlight === 0 && tries < 3; tries++) await load(userId, true);
+    return ok;
   }
 
   return {
