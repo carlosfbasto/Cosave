@@ -94,7 +94,7 @@ export default function AdminUsersPage() {
                         onChange={(e) => setPendingChange({ user: u, role: e.target.value as UserRole })}
                         aria-label={`Rol de ${u.fullName}`}
                         title={u.id === me.id ? "No puedes cambiar tu propio rol" : undefined}
-                        className="field w-auto cursor-pointer px-2 py-1 text-sm disabled:cursor-not-allowed disabled:bg-slate-100"
+                        className="field w-auto cursor-pointer px-2 py-2.5 text-sm sm:py-1 disabled:cursor-not-allowed disabled:bg-slate-100"
                       >
                         {USER_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                       </select>

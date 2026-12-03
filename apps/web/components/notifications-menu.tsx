@@ -79,7 +79,7 @@ export function NotificationsMenu({ userId }: { userId: string }) {
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-ink">{n.title}</span>
                       <span className="line-clamp-2 text-xs text-slate-600">{n.body}</span>
-                      <span className="mt-0.5 block text-[0.7rem] text-slate-500">{formatDate(n.createdAt)}</span>
+                      <span className="mt-0.5 block text-xs text-slate-500">{formatDate(n.createdAt)}</span>
                     </span>
                   </Link>
                 </li>

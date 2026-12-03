@@ -92,7 +92,7 @@ function Nav() {
   return (
     <>
       <nav className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-4 md:px-8">
-        <Link href="/home" className="mr-3 shrink-0 font-display text-xl font-bold tracking-tight text-ink">
+        <Link href="/home" className="-my-2 mr-3 shrink-0 py-2 font-display text-xl font-bold tracking-tight text-ink">
           COSA<span className="text-azure">VE</span>
         </Link>
 

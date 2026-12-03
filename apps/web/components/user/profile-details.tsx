@@ -20,7 +20,7 @@ export function ProfileDetails({ userId, publicRows, privateRows }: { userId: st
           <dt className="label-sm flex items-center justify-between gap-2 text-slate-500">
             {k}
             {isOwner && privateLabels.has(k) && (
-              <span className="flex items-center gap-1 text-[0.7rem] font-medium normal-case tracking-normal text-slate-400" title="Solo tú ves este dato">
+              <span className="flex items-center gap-1 text-xs font-medium normal-case tracking-normal text-slate-400" title="Solo tú ves este dato">
                 <ProfileIcon name="lock" className="h-3.5 w-3.5" />
                 Privado
               </span>

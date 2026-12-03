@@ -24,7 +24,7 @@ export function SiteFooter() {
             <ul className="space-y-2.5 text-[0.95rem]">
               {c.links.map(([label, href]) => (
                 <li key={label}>
-                  <Link href={href} className="transition-colors hover:text-ink">{label}</Link>
+                  <Link href={href} className="-my-1.5 inline-block py-1.5 transition-colors hover:text-ink">{label}</Link>
                 </li>
               ))}
             </ul>

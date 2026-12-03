@@ -17,7 +17,7 @@ export function AuthShell({
   return (
     <main className="flex flex-1 items-start justify-center bg-slate-50 px-4 py-12 sm:items-center">
       <div className="w-full max-w-md space-y-4">
-        <Link href={backHref} className="inline-block text-sm font-semibold text-ink transition-colors hover:text-azure-hover">
+        <Link href={backHref} className="-my-2 inline-block py-2 text-sm font-semibold text-ink transition-colors hover:text-azure-hover">
           {backLabel}
         </Link>
         <div className="rounded-xl border border-slate-200 bg-white p-8">

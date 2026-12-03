@@ -78,7 +78,7 @@ export default function AdminRequestsPage() {
       <PageHeader title="Solicitudes" subtitle="Personas que piden publicar por su cuenta, un asesor o información de servicios." />
       <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap gap-2">
         {FILTERS.map(([s, label]) => (
-          <button key={label} type="button" aria-pressed={filter === s} onClick={() => { setFilter(s); setPage(1); }} className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${filter === s ? "bg-ink text-white" : "border border-slate-300 bg-white text-slate-700 hover:border-slate-400"}`}>
+          <button key={label} type="button" aria-pressed={filter === s} onClick={() => { setFilter(s); setPage(1); }} className={`cursor-pointer rounded-full px-3 py-2.5 text-xs font-semibold transition-colors sm:py-1.5 ${filter === s ? "bg-ink text-white" : "border border-slate-300 bg-white text-slate-700 hover:border-slate-400"}`}>
             {label}
           </button>
         ))}
@@ -104,7 +104,7 @@ export default function AdminRequestsPage() {
                   <td className={`${td} max-w-xs whitespace-pre-line text-slate-500`}>{r.notes ?? "—"}</td>
                   <td className={`${td} whitespace-nowrap text-slate-500`}>{formatDate(r.createdAt)}</td>
                   <td className={td}>
-                    <select value={r.status} onChange={(e) => setPending({ row: r, status: e.target.value as SellerRequestStatus })} aria-label={`Estado de la solicitud de ${r.seller.fullName}`} className={`cursor-pointer rounded-full border-0 px-3 py-1 text-xs font-semibold ${STATUS_STYLE[r.status]}`}>
+                    <select value={r.status} onChange={(e) => setPending({ row: r, status: e.target.value as SellerRequestStatus })} aria-label={`Estado de la solicitud de ${r.seller.fullName}`} className={`cursor-pointer rounded-full border-0 px-3 py-2.5 text-xs font-semibold sm:py-1 ${STATUS_STYLE[r.status]}`}>
                       {SELLER_REQUEST_STATUSES.map((s) => <option key={s} value={s}>{SELLER_REQUEST_STATUS_LABEL[s]}</option>)}
                     </select>
                   </td>
