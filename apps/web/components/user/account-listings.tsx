@@ -165,7 +165,7 @@ export function AccountListings({ id }: { id: string }) {
       }
     >
       {sorted.length === 0 ? (
-        <EmptyState icon="home" title="Aún no tienes propiedades" text="Publica tu casa, departamento, terreno o bodega. La revisamos antes de mostrarla y recibes aquí las consultas." href="/vender" cta="Quiero vender o rentar mi propiedad" />
+        <EmptyState icon="home" title="Aún no tienes propiedades" text="Publica tu casa, departamento, terreno o bodega. La revisamos antes de mostrarla y recibes aquí las consultas." href="/quiero-vender" cta="Quiero vender o rentar mi propiedad" />
       ) : (
         <ul className="space-y-4">
           {sorted.map((p) => (

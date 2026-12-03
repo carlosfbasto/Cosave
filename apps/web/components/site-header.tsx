@@ -109,8 +109,8 @@ function Nav() {
         </div>
 
         <AuthLink
-          href="/vender"
-          aria-current={pathname === "/vender" ? "page" : undefined}
+          href="/quiero-vender"
+          aria-current={pathname === "/quiero-vender" ? "page" : undefined}
           className="btn btn-primary ml-auto hidden shrink-0 px-4 py-2 text-sm sm:inline-flex md:ml-2"
         >
           Publicar propiedad
@@ -189,7 +189,7 @@ function Nav() {
             ))}
           </div>
           <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3">
-            <AuthLink href="/vender" className="btn btn-primary px-4 py-2.5 text-sm sm:hidden">
+            <AuthLink href="/quiero-vender" className="btn btn-primary px-4 py-2.5 text-sm sm:hidden">
               Publicar propiedad
             </AuthLink>
             {guest && (
