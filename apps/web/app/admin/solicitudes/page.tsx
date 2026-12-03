@@ -5,12 +5,14 @@ import { SELLER_REQUEST_KIND_ADMIN_LABEL, SELLER_REQUEST_STATUS_LABEL, SELLER_RE
 import { PageHeader } from "@/components/admin/admin-shell";
 import { ErrorNote, Loading, panel, td, th } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Pagination } from "@/components/properties/pagination";
 import { api, apiRaw, ApiError } from "@/lib/api";
 import { formatDate } from "@/lib/mock-users";
 import { showToast } from "@/lib/toast";
 
 interface Row { id: string; kind: SellerRequestKind; status: SellerRequestStatus; notes: string | null; createdAt: string; seller: { fullName: string; email: string } }
 
+const PAGE_SIZE = 20;
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Mismos nombres de estado que ve el cliente (Pendiente · En proceso · Cerrada). */
 const STATUS_STYLE: Record<SellerRequestStatus, string> = {
@@ -30,20 +32,27 @@ const STATUS_EFFECT: Record<SellerRequestStatus, string> = {
 export default function AdminRequestsPage() {
   const [filter, setFilter] = useState<SellerRequestStatus | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [data, setData] = useState<{ filter: SellerRequestStatus | null; rows: Row[]; total: number } | null>(null);
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<{ filter: SellerRequestStatus | null; page: number; rows: Row[]; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<{ row: Row; status: SellerRequestStatus } | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    apiRaw<{ data: Row[]; meta: { total: number } }>(`/admin/seller-requests?pageSize=50${filter ? `&status=${filter}` : ""}`)
-      .then((r) => alive && (setData({ filter, rows: r.data, total: r.meta.total }), setError(null)))
+    apiRaw<{ data: Row[]; meta: { total: number } }>(`/admin/seller-requests?page=${page}&pageSize=${PAGE_SIZE}${filter ? `&status=${filter}` : ""}`)
+      .then((r) => {
+        if (!alive) return;
+        // Si la página pedida ya no existe (p. ej. se cerraron varias), se vuelve a la última.
+        if (r.data.length === 0 && page > 1) return setPage(Math.max(1, Math.ceil(r.meta.total / PAGE_SIZE)));
+        setData({ filter, page, rows: r.data, total: r.meta.total });
+        setError(null);
+      })
       .catch((err) => alive && setError(err instanceof ApiError ? err.message : "No se pudieron cargar las solicitudes. Revisa tu conexión e inténtalo de nuevo."));
     return () => {
       alive = false;
     };
-  }, [filter, attempt]);
+  }, [filter, page, attempt]);
 
   async function confirmChange() {
     if (!pending) return;
@@ -51,7 +60,8 @@ export default function AdminRequestsPage() {
     setSaving(true);
     try {
       await api(`/admin/seller-requests/${row.id}`, { method: "PATCH", body: JSON.stringify({ status }) });
-      setData((d) => d && { ...d, rows: d.rows.flatMap((r) => (r.id !== row.id ? r : filter && filter !== status ? [] : [{ ...r, status }])) });
+      // Se vuelve a leer la página: con un filtro activo la fila sale y el total y las páginas cambian.
+      setAttempt((n) => n + 1);
       showToast("Solicitud actualizada y solicitante avisado");
     } catch (err) {
       // 409 `request_already_open`: al reabrir, esa persona ya tiene otra abierta del mismo tipo.
@@ -62,13 +72,13 @@ export default function AdminRequestsPage() {
     }
   }
 
-  const current = data && data.filter === filter ? data : null;
+  const current = data && data.filter === filter && data.page === page ? data : null;
   return (
     <>
       <PageHeader title="Solicitudes" subtitle="Personas que piden publicar por su cuenta, un asesor o información de servicios." />
       <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap gap-2">
         {FILTERS.map(([s, label]) => (
-          <button key={label} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)} className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${filter === s ? "bg-ink text-white" : "border border-slate-300 bg-white text-slate-700 hover:border-slate-400"}`}>
+          <button key={label} type="button" aria-pressed={filter === s} onClick={() => { setFilter(s); setPage(1); }} className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${filter === s ? "bg-ink text-white" : "border border-slate-300 bg-white text-slate-700 hover:border-slate-400"}`}>
             {label}
           </button>
         ))}
@@ -104,6 +114,7 @@ export default function AdminRequestsPage() {
           </table>
         </div>
       )}
+      {current && current.rows.length > 0 && <Pagination page={page} total={current.total} pageSize={PAGE_SIZE} noun={["solicitud", "solicitudes"]} onChange={setPage} />}
       <ConfirmDialog
         open={!!pending}
         title={pending ? `¿Cambiar a «${SELLER_REQUEST_STATUS_LABEL[pending.status]}»?` : ""}

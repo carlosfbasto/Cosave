@@ -15,6 +15,7 @@ const NAV = [
   { href: "/admin/usuarios", label: "Usuarios", icon: <svg {...ic}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.5 2.3 3.5 5.2" /></svg> },
   { href: "/admin/solicitudes", label: "Solicitudes", icon: <svg {...ic}><path d="M4 5h16v11H8l-4 4z" /><path d="M8 9h8M8 12h5" /></svg> },
   { href: "/admin/reportes", label: "Reportes", icon: <svg {...ic}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg> },
+  { href: "/admin/bitacora", label: "Bitácora", icon: <svg {...ic}><path d="M9 4h6v3H9z" /><path d="M7 5.5H5V21h14V5.5h-2" /><path d="M9 12h6M9 16h4" /></svg> },
   { href: "/admin/configuracion", label: "Configuración", icon: <svg {...ic}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" /></svg> },
 ] as const;
 

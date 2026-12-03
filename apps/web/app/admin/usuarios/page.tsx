@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { USER_ROLES, type UserRole } from "@cosave/shared";
 import { PageHeader } from "@/components/admin/admin-shell";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Pagination } from "@/components/properties/pagination";
 import { ErrorNote, Loading, panel, td, th } from "@/components/admin/ui";
 import { api, apiRaw, type Profile } from "@/lib/api";
 import { useCurrentUser } from "@/lib/current-user";
 import { formatDate } from "@/lib/mock-users";
 import { showToast } from "@/lib/toast";
 
+const PAGE_SIZE = 20;
 const ROLE_LABEL: Record<UserRole, string> = { buyer: "Comprador", seller: "Vendedor", agent: "Asesor", admin: "Administrador" };
 
 /** Usuarios registrados; el administrador puede cambiar el rol interno (no el propio). */
@@ -19,25 +21,36 @@ export default function AdminUsersPage() {
   const [term, setTerm] = useState("");
   const [rows, setRows] = useState<Profile[] | null>(null);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   // Cambio de rol a la espera de confirmación (el selector no aplica nada por sí solo).
   const [pendingChange, setPendingChange] = useState<{ user: Profile; role: UserRole } | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setTerm(q.trim()), 300);
+    const t = setTimeout(() => {
+      setTerm(q.trim());
+      setPage(1);
+    }, 300);
     return () => clearTimeout(t);
   }, [q]);
 
   useEffect(() => {
     let alive = true;
-    apiRaw<{ data: Profile[]; meta: { total: number } }>(`/admin/users?pageSize=50${term ? `&q=${encodeURIComponent(term)}` : ""}`)
-      .then((r) => alive && (setRows(r.data), setTotal(r.meta.total), setError(null)))
+    apiRaw<{ data: Profile[]; meta: { total: number } }>(`/admin/users?page=${page}&pageSize=${PAGE_SIZE}${term ? `&q=${encodeURIComponent(term)}` : ""}`)
+      .then((r) => {
+        if (!alive) return;
+        // Si la página pedida ya no existe, se vuelve a la última.
+        if (r.data.length === 0 && page > 1) return setPage(Math.max(1, Math.ceil(r.meta.total / PAGE_SIZE)));
+        setRows(r.data);
+        setTotal(r.meta.total);
+        setError(null);
+      })
       .catch((err) => alive && setError(err instanceof Error ? err.message : "No se pudieron cargar los usuarios"));
     return () => {
       alive = false;
     };
-  }, [term]);
+  }, [term, page]);
 
   async function changeRole(id: string, role: UserRole) {
     setSaving(true);
@@ -65,7 +78,6 @@ export default function AdminUsersPage() {
         <Loading />
       ) : (
         <>
-          <p className="text-sm text-slate-500">{total} {total === 1 ? "usuario" : "usuarios"}{rows.length < total && ` (mostrando ${rows.length})`}</p>
           <div className={`${panel} overflow-x-auto`}>
             <table className="w-full text-sm">
               <thead className="border-b border-slate-200"><tr><th className={th}>Nombre</th><th className={th}>Correo</th><th className={th}>Registro</th><th className={th}>Rol</th></tr></thead>
@@ -92,6 +104,7 @@ export default function AdminUsersPage() {
               </tbody>
             </table>
           </div>
+          <Pagination page={page} total={total} pageSize={PAGE_SIZE} noun={["usuario", "usuarios"]} onChange={setPage} />
         </>
       )}
 
