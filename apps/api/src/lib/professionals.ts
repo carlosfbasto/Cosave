@@ -46,13 +46,20 @@ async function catalogCities(db: Pick<Db, "propertyLocation">): Promise<Map<stri
   return new Map(rows.map((r) => [locationKey(r.city), r.city]));
 }
 
-/** Convierte lo escrito a la forma del catálogo (sin duplicados). 422 si algún municipio no existe en el catálogo. */
-export async function canonicalAreas(db: Pick<Db, "propertyLocation">, names: readonly string[]): Promise<string[]> {
+/**
+ * Convierte lo escrito a la forma del catálogo (sin duplicados). 422 si un municipio NUEVO no existe en el catálogo.
+ * `stored` son los municipios que la persona ya tenía: se conservan tal cual aunque el catálogo ya no los tenga
+ * (p. ej. se vendieron todas las propiedades de ese municipio), para que nunca le impidan editar el resto de su perfil.
+ */
+export async function canonicalAreas(db: Pick<Db, "propertyLocation">, names: readonly string[], stored: readonly string[] = []): Promise<string[]> {
   if (names.length === 0) return [];
-  const catalog = await catalogCities(db);
-  const unknown = names.filter((n) => !catalog.has(locationKey(n)));
+  const kept = new Map(stored.map((s) => [locationKey(s), s]));
+  const needsCatalog = names.some((n) => !kept.has(locationKey(n)));
+  const catalog = needsCatalog ? await catalogCities(db) : new Map<string, string>();
+  const known = (n: string) => kept.get(locationKey(n)) ?? catalog.get(locationKey(n));
+  const unknown = names.filter((n) => known(n) === undefined);
   if (unknown.length > 0) throw new HttpError(422, "validation", `Municipios que aún no están en el catálogo: ${unknown.join(", ")}`);
-  return [...new Set(names.map((n) => catalog.get(locationKey(n))!))];
+  return [...new Set(names.map((n) => known(n)!))];
 }
 
 /* ---------- Directorio público ---------- */
@@ -119,7 +126,9 @@ export async function applyAsProfessional(db: Db, profileId: string, input: Prof
  * Aprobada: cambia empresa, bio, municipios y teléfono público sin nueva revisión; la licencia no se edita (409 `license_locked`).
  */
 export async function updateMine(db: Db, profileId: string, patch: ProfessionalPatch): Promise<MyProfessional> {
-  const serviceAreas = patch.serviceAreas === undefined ? undefined : await canonicalAreas(db, patch.serviceAreas);
+  // Los municipios que ya tenía se aceptan aunque el catálogo ya no los tenga; solo los nuevos se validan.
+  const stored = patch.serviceAreas === undefined ? [] : ((await db.professional.findUnique({ where: { profileId }, select: { serviceAreas: true } }))?.serviceAreas ?? []);
+  const serviceAreas = patch.serviceAreas === undefined ? undefined : await canonicalAreas(db, patch.serviceAreas, stored);
   try {
     return await db.$transaction(async (tx) => {
       const current = await tx.professional.findUnique({ where: { profileId }, select: ROW_FOR_ME });

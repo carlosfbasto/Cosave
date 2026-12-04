@@ -127,6 +127,11 @@ export default function AdminUsersPage() {
                 {pendingChange.role === "admin" ? "Tendrá acceso total al panel de administración, incluido cambiar roles." : "Perderá el acceso al panel de administración."}
               </p>
             )}
+            {pendingChange.role === "agent" && (
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+                Cambiar el rol no crea su perfil de asesor: sin una solicitud aprobada en Asesores, no aparecerá en el directorio.
+              </p>
+            )}
             <p>El cambio queda registrado en la bitácora.</p>
           </>
         )}

@@ -25,7 +25,10 @@ export function ProfessionalForm({ current, onSaved }: { current: MyProfessional
   const rejected = current?.status === "rejected";
   const approved = current?.status === "approved";
   const sends = !current || rejected; // aplicar o reenviar: pasa por revisión
-  const options = facets.facets?.city ?? [];
+  const catalog = facets.facets?.city ?? [];
+  // Los municipios ya guardados se muestran aunque el catálogo ya no los tenga, para poder quitarlos.
+  const extra = areas.filter((a) => !catalog.some((o) => o.value.toLowerCase() === a.toLowerCase()));
+  const options = [...catalog.map((o) => ({ key: o.key, value: o.value, label: o.label })), ...extra.map((a) => ({ key: `x:${a}`, value: a, label: a }))];
   const toggle = (v: string) => setAreas((a) => (a.includes(v) ? a.filter((x) => x !== v) : a.length >= PROFESSIONAL_LIMITS.serviceAreasMax ? a : [...a, v]));
 
   async function save() {
@@ -89,6 +92,11 @@ export function ProfessionalForm({ current, onSaved }: { current: MyProfessional
           </div>
         )}
       </fieldset>
+      <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+        {approved
+          ? "Tu nombre completo, empresa, bio y municipios ya son públicos en el directorio. Los cambios que guardes se publican de inmediato, sin nueva revisión."
+          : "Si te aprueban, tu nombre completo, empresa, bio y municipios serán públicos en el directorio de asesores. Tu correo y tu licencia nunca se publican."}
+      </p>
       <label className="flex cursor-pointer items-start gap-3 text-sm text-slate-700">
         <input type="checkbox" checked={showPhone} onChange={(e) => setShowPhone(e.target.checked)} className="mt-1 h-4 w-4" />
         <span>Mostrar mi teléfono en el directorio. <span className="text-slate-500">Si no lo activas, nadie podrá contactarte desde COSAVE por ahora.</span></span>
@@ -101,6 +109,7 @@ export function ProfessionalForm({ current, onSaved }: { current: MyProfessional
 
       <ConfirmDialog open={confirm} title={rejected ? "¿Reenviar tu solicitud?" : "¿Enviar tu solicitud de asesor?"} confirmLabel="Enviar solicitud" busy={saving} onConfirm={() => void save()} onClose={() => !saving && setConfirm(false)}>
         <p>Un administrador de COSAVE revisará tus datos. Mientras tanto no aparecerás en el directorio ni cambiará tu cuenta.</p>
+        <p className="font-semibold text-ink">Si te aprueban, se publicarán tu nombre completo, empresa, bio y municipios. Tu correo y tu licencia nunca se publican.</p>
         <p>Te avisaremos en la campana cuando tengamos una respuesta.</p>
       </ConfirmDialog>
     </form>

@@ -231,6 +231,18 @@ describe("mi alta", () => {
     expect(db.professionals[0]!.licenseNo).toBe("LIC-1");
   });
 
+  it("un municipio que ya tenía se conserva aunque el catálogo ya no lo tenga; solo los nuevos se validan", async () => {
+    approved(ALICE, { serviceAreas: ["Mérida"], bio: "Vieja" });
+    db.cities.length = 0; // se vendieron todas las propiedades publicadas
+    const edit = await call("/professionals/me", ALICE, "PATCH", { bio: "Nueva", serviceAreas: ["merida"] });
+    expect(edit.status).toBe(200);
+    expect(edit.json.data).toMatchObject({ bio: "Nueva", serviceAreas: ["Mérida"] });
+    expect((await call("/professionals/me", ALICE, "PATCH", { serviceAreas: ["Mérida", "Valladolid"] })).status).toBe(422); // uno nuevo sin catálogo
+    expect((await call("/professionals/me", ALICE, "PATCH", { serviceAreas: [] })).json.data.serviceAreas).toEqual([]); // quitarlos siempre se puede
+    db.cities.push("Valladolid");
+    expect((await call("/professionals/me", ALICE, "PATCH", { serviceAreas: ["valladolid"] })).json.data.serviceAreas).toEqual(["Valladolid"]);
+  });
+
   it("ningún endpoint de «mi alta» acepta el id de otra persona", async () => {
     db.seed({ profileId: BOB, bio: "de Beto" });
     const r = await call(`/professionals/me?profileId=${BOB}&id=${BOB}`, ALICE);
