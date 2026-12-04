@@ -50,7 +50,7 @@ export function PropertyShowcaseCard({ p }: { p: ListedProperty }) {
         <dl className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 py-2.5 text-center">
           {specs.map(([k, v]) => (
             <div key={k} className="flex flex-col">
-              <dt className="text-[0.7rem] font-semibold uppercase tracking-wide text-slate-500">{k}</dt>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{k}</dt>
               <dd className="font-display text-sm font-bold text-ink">{v}</dd>
             </div>
           ))}
@@ -60,7 +60,7 @@ export function PropertyShowcaseCard({ p }: { p: ListedProperty }) {
           <div className="min-w-0">
             <p className="flex items-baseline gap-1">
               <span className="truncate font-display text-[1.05rem] font-bold leading-6 tracking-tight text-ink">{formatMxn(p.price)}</span>
-              <span className="whitespace-nowrap text-[0.7rem] font-semibold text-slate-500">MXN{isRent && " /mes"}</span>
+              <span className="whitespace-nowrap text-xs font-semibold text-slate-500">MXN{isRent && " /mes"}</span>
             </p>
             {perM2 !== null && (
               <p className="truncate text-xs text-slate-500" title="Precio por metro cuadrado construido">

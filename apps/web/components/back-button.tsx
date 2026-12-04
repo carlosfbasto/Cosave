@@ -9,7 +9,7 @@ export function BackButton({ className }: { className?: string }) {
     <button
       type="button"
       onClick={() => (window.history.length > 1 ? router.back() : router.push("/home"))}
-      className={`cursor-pointer ${className ?? ""}`}
+      className={`-my-2 cursor-pointer py-2 ${className ?? ""}`}
     >
       ← Volver
     </button>

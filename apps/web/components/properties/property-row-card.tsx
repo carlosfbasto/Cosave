@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CompareButton } from "@/components/comparison/compare-button";
 import { FavoriteButton } from "@/components/favorite-button";
 import { StatIcon, type StatIconName } from "@/components/property-icons";
 import { formatMxn, type ListedProperty } from "@/lib/mock-data";
@@ -63,6 +64,7 @@ export function PropertyRowCard({ p, active = false, onHover }: { p: ListedPrope
           {isRent ? "Renta" : "Venta"}
         </span>
         <FavoriteButton code={p.code} />
+        <CompareButton code={p.code} />
         {photos > 1 && (
           <span className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1 rounded-md bg-ink/75 px-2 py-0.5 text-xs font-semibold text-white backdrop-blur-sm" title={`${photos} fotos`}>
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>

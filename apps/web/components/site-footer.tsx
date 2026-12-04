@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const cols = [
   { title: "Explorar", links: [["Ventas", "/properties/sale"], ["Rentas", "/properties/rentals"], ["Todas las propiedades", "/properties"]] },
-  { title: "Vender", links: [["Publicar propiedad", "/vender"], ["Buscar un asesor", "/vender"], ["Servicios de foto y video", "/vender"]] },
+  { title: "Vender", links: [["Publicar propiedad", "/vender"], ["Buscar un asesor", "/asesores"], ["Soy asesor", "/asesores/alta"], ["Servicios de foto y video", "/quiero-vender#servicios"]] },
   { title: "COSAVE", links: [["¿Quiénes somos?", "/quienes-somos"], ["Iniciar sesión", "/login"], ["Crear cuenta", "/registro"]] },
 ];
 
@@ -24,7 +24,7 @@ export function SiteFooter() {
             <ul className="space-y-2.5 text-[0.95rem]">
               {c.links.map(([label, href]) => (
                 <li key={label}>
-                  <Link href={href} className="transition-colors hover:text-ink">{label}</Link>
+                  <Link href={href} className="-my-1.5 inline-block py-1.5 transition-colors hover:text-ink">{label}</Link>
                 </li>
               ))}
             </ul>

@@ -7,6 +7,7 @@ export * from "./text-search.js";
 export * from "./property-search.js";
 export * from "./search-facets.js";
 export * from "./seller-requests.js";
+export * from "./professionals.js";
 
 export const USER_ROLES = ["buyer", "seller", "agent", "admin"] as const;
 export const PROPERTY_STATUSES = ["draft", "pending", "published", "paused", "sold", "rented", "rejected", "archived"] as const;
@@ -329,6 +330,8 @@ export const AUDIT_ACTIONS = [
   "property.archived_by_admin",
   "property.image_deleted",
   "property.edited",
+  "professional.reviewed",
+  "professional.suspended",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -338,4 +341,41 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   "property.archived_by_admin": "Publicación retirada por COSAVE",
   "property.image_deleted": "Foto eliminada",
   "property.edited": "Edición de propiedad publicada",
+  "professional.reviewed": "Revisión de solicitud de asesor",
+  "professional.suspended": "Asesor suspendido",
 };
+
+// ---------------------------------------------------------------------------------------------
+// Comparador guardado en la cuenta (tabla `ComparisonItem`). Diseño: docs/plans/diseno-d1-comparador.md
+// ---------------------------------------------------------------------------------------------
+
+/** Una sola lista por persona, de 2 a 4 propiedades lado a lado. */
+export const COMPARISON_MAX = 4;
+/** Con menos de 2 propiedades no hay nada que comparar. */
+export const COMPARISON_MIN_TO_COMPARE = 2;
+
+/** Una propiedad de la lista, con los campos que se comparan. El precio por m² lo calcula el cliente. */
+export const comparisonItemSchema = z.object({
+  code: z.string(),
+  title: z.string(),
+  status: propertyStatusSchema,
+  type: propertyTypeSchema,
+  operation: operationTypeSchema,
+  price: z.number(),
+  currency: z.string(),
+  maintenanceFee: z.number().nullable(),
+  state: z.string(),
+  city: z.string(),
+  zone: z.string().nullable(),
+  bedrooms: z.number().nullable(),
+  bathrooms: z.number().nullable(),
+  parkingSpots: z.number().nullable(),
+  builtAreaM2: z.number().nullable(),
+  landAreaM2: z.number().nullable(),
+  amenities: z.array(z.string()),
+  materials: z.array(z.string()),
+  coverImage: z.string().nullable(),
+  addedAt: z.string(),
+});
+
+export type ComparisonItem = z.infer<typeof comparisonItemSchema>;

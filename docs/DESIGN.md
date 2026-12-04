@@ -268,3 +268,27 @@ Mismo sistema visual que el resto del sitio; no lleva el header ni el footer pú
 - **Controles**: botones con `btn btn-accent|btn-outline`, campos con `field`, chips de filtro (activo `ink`, inactivo borde `slate-300`).
 - **Estados**: `status-badge.tsx` es el mismo del sitio. En solicitudes, «Nueva» usa `azure` claro.
 - **Confirmaciones**: el cambio de rol en Usuarios pasa por `ConfirmDialog`; si interviene el rol Administrador, el botón es rojo y avisa del alcance.
+
+## Comparador (`/comparador`) — nota COSAVE
+
+Lista guardada en la cuenta (hasta 4 propiedades); solo cuentas reales. Mismo sistema visual: tokens `ink`/`azure`, escala `slate`, `btn btn-*`.
+
+- **Botón «Comparar»** (`components/comparison/compare-button.tsx`): círculo de 36px en la esquina superior de la tarjeta, a la izquierda del corazón (`right-14`); activo `bg-azure` con texto blanco, inactivo `bg-white/90`. En la ficha, botón con texto junto a «Guardar en favoritos» (activo: borde y texto `azure`). Sin sesión lleva al acceso con el motivo «comparar»; las cuentas demo reciben un aviso.
+- **Barra flotante** (`comparison-bar.tsx`): píldora blanca centrada abajo, `shadow-lg`, «Comparar (n/4)», «Vaciar» y «Ver comparación» (`btn-primary`). No aparece en `/comparador` ni en el panel admin.
+- **Tabla** (`comparison-table.tsx`): una columna por propiedad (mín. 11rem) y una fila por dato; la primera columna es fija (`sticky`) y la tabla se desplaza en horizontal en móvil. Encabezado con foto 16:10, título, «Ver ficha» y «Quitar». Fila de encabezado de fila en `label` `slate-500`, filas separadas por `border-slate-100`.
+- **Resaltado**: el menor precio y el menor precio por m² llevan una etiqueta «menor» en verde suave (`emerald-50`/`emerald-800`), solo entre propiedades disponibles de la misma operación y moneda; no se califica como «mejor opción».
+- **Avisos** (`amber-50`): venta y renta mezcladas («Precios no comparables») y menos de 2 propiedades disponibles. Una propiedad ya no disponible se ve en gris con su motivo (Vendida, Rentada, En pausa, Retirada) y solo permite «Quitar».
+- **Estados**: carga con bloque `animate-pulse`; vacío con explicación y «Ver propiedades»; error con «Reintentar»; «Vaciar comparador» pide confirmación (`ConfirmDialog`, rojo).
+- **Omitido por no tener datos reales**: puntuaciones, «mejor opción», rendimiento, plusvalía, cercanía a servicios y enlace para compartir.
+
+## Asesores (`/asesores`, `/profile/[id]/asesor`, `/admin/asesores`) — nota COSAVE
+
+Directorio público y alta de asesores. Mismo sistema visual (`ink`/`azure`, escala `slate`, `btn btn-*`, `card-surface`).
+
+- **Directorio** (`app/asesores/page.tsx`): barra con búsqueda por nombre o empresa y selector de municipio (las opciones salen de las propiedades publicadas), cuadrícula de tarjetas 1/2/3 columnas y `Pagination`. Carga con tarjetas `animate-pulse`; vacío con invitación a «Soy asesor: pedir mi alta»; error con «Reintentar».
+- **Tarjeta** (`professional-card.tsx`): iniciales en círculo `sky-50`/`azure` (no hay fotos), nombre, empresa, bio a 3 líneas, municipios y sello «Verificado por COSAVE» (`emerald-50`); solo aparece en aprobados.
+- **Perfil público** (`app/asesores/[id]`): tarjeta con nombre, empresa, bio, municipios como chips y teléfono solo si lo permitió; si no, un aviso honesto de que aún no hay otra forma de contacto.
+- **Mi perfil de asesor** (`/profile/[id]/asesor`, solo el dueño con cuenta real): tarjeta de estado (Pendiente `sky`, Aprobado `emerald`, Necesita cambios `amber` con el motivo) y el formulario. Alta y reenvío piden confirmación (`ConfirmDialog`); la licencia queda bloqueada al aprobarse.
+- **Admin** (`/admin/asesores`): tabla igual a la de solicitudes con filtro por estado y paginación; Aprobar, Rechazar y Suspender abren confirmación; rechazar y suspender exigen motivo y suspender es rojo.
+- **Entradas**: «Buscar un asesor» y «Soy asesor» en el pie, enlace «Ver el directorio de asesores» en la tarjeta de `/quiero-vender`, y «Mi perfil de asesor» en la barra lateral del perfil.
+- **Omitido por no tener datos reales**: foto, reseñas, calificaciones, número de operaciones, años de experiencia, idiomas y especialidades.

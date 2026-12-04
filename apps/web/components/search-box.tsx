@@ -2,8 +2,10 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useMemo, useRef, useState } from "react";
-import type { ListedProperty } from "@/lib/mock-data";
-import { useCatalog } from "@/lib/use-catalog";
+import { emptySearchInput, fetchSearch, filtersQuery, type FacetGroups } from "@/lib/search-api";
+import { useApiResource } from "@/lib/use-api-resource";
+import { useBaseFacets } from "@/lib/use-base-facets";
+import { useDebounced } from "@/lib/use-debounced";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -12,14 +14,13 @@ interface Suggestion {
   kind: "Municipio" | "Tipo" | "Zona" | "Propiedad";
 }
 
-/** Todo lo que se puede sugerir: municipios, tipos, zonas y títulos de propiedades del catálogo. */
-function buildCatalog(items: ListedProperty[]): Suggestion[] {
-  const uniq = (f: (p: ListedProperty) => string) => [...new Set(items.map(f))].filter(Boolean);
+/** Municipios, tipos y zonas publicados (las opciones de filtro del api, compartidas con el explorador). */
+function buildCatalog(facets: FacetGroups | null): Suggestion[] {
+  if (!facets) return [];
   return [
-    ...uniq((p) => p.city).map((label) => ({ label, kind: "Municipio" as const })),
-    ...uniq((p) => p.type).map((label) => ({ label, kind: "Tipo" as const })),
-    ...uniq((p) => p.zone).map((label) => ({ label, kind: "Zona" as const })),
-    ...uniq((p) => p.title).map((label) => ({ label, kind: "Propiedad" as const })),
+    ...facets.city.map((o) => ({ label: o.label, kind: "Municipio" as const })),
+    ...facets.type.map((o) => ({ label: o.label, kind: "Tipo" as const })),
+    ...facets.zone.map((o) => ({ label: o.label, kind: "Zona" as const })),
   ];
 }
 
@@ -50,13 +51,21 @@ export function SearchBox() {
     setText(urlQ);
   }
 
-  const { items } = useCatalog();
-  const catalog = useMemo(() => buildCatalog(items), [items]);
+  const base = useBaseFacets();
+  const catalog = useMemo(() => buildCatalog(base.facets), [base.facets]);
+  // Títulos de propiedades: se buscan en el api mientras se escribe (con una pausa) y solo si el menú está abierto.
+  const term = useDebounced(text.trim(), 250);
+  const titles = useApiResource(base.ready && open && term.length >= 2 ? term : null, (signal) =>
+    fetchSearch(filtersQuery({ ...emptySearchInput, q: term }), { sort: "recent", page: 1, pageSize: 20 }, signal).then((r) => [
+      ...new Set(r.items.map((p) => p.title)),
+    ]),
+  );
   const suggestions = useMemo(() => {
     const t = norm(text.trim());
     if (!t) return [];
-    return catalog.filter((s) => norm(s.label).includes(t) && norm(s.label) !== t).slice(0, 6);
-  }, [text, catalog]);
+    const properties = (titles.data ?? []).map((label) => ({ label, kind: "Propiedad" as const }));
+    return [...catalog, ...properties].filter((s) => norm(s.label).includes(t) && norm(s.label) !== t).slice(0, 6);
+  }, [text, catalog, titles.data]);
 
   function go(term: string) {
     const q = term.trim();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Facet } from "@cosave/shared";
 import { categoryCls, RangeFilter, subCls, type Range } from "./range-filter";
 
 export interface Filters {
@@ -52,19 +53,20 @@ function Accordion({ title, defaultOpen = false, children }: { title: string; de
   );
 }
 
-function CheckList({ options, counts, selected, onToggle }: { options: readonly string[]; counts: Record<string, number>; selected: string[]; onToggle: (o: string) => void }) {
+/** Cada opción trae su conteo: lo que daría marcarla con los demás filtros aplicados. */
+function CheckList({ options, selected, onToggle }: { options: readonly Facet[]; selected: string[]; onToggle: (value: string) => void }) {
   return (
     <ul>
       {options.map((o) => {
-        const on = selected.includes(o);
-        const empty = !on && !counts[o];
+        const on = selected.includes(o.value);
+        const empty = !on && o.count === 0;
         return (
-          <li key={o}>
+          <li key={o.key}>
             <label
               className={`${subCls} flex cursor-pointer items-center gap-2 rounded px-2 py-1 transition-colors hover:bg-slate-100 hover:text-ink ${on ? "bg-slate-100 font-semibold text-ink" : ""} ${empty ? "opacity-50" : ""}`}
             >
-              <input type="checkbox" checked={on} onChange={() => onToggle(o)} className="h-3.5 w-3.5 accent-ink" />
-              {o} ({counts[o] ?? 0})
+              <input type="checkbox" checked={on} onChange={() => onToggle(o.value)} className="h-3.5 w-3.5 accent-ink" />
+              {o.label} ({o.count})
             </label>
           </li>
         );
@@ -75,24 +77,15 @@ function CheckList({ options, counts, selected, onToggle }: { options: readonly 
 
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-export interface FilterCounts {
-  states: Record<string, number>;
-  zones: Record<string, number>;
-  cities: Record<string, number>;
-  types: Record<string, number>;
-}
-
 export function FiltersSidebar({
   facets,
   filters,
-  counts,
   isRent,
   onChange,
   onReset,
 }: {
-  facets: { states: string[]; cities: string[]; zones: string[]; types: string[] };
+  facets: { states: Facet[]; cities: Facet[]; zones: Facet[]; types: Facet[] };
   filters: Filters;
-  counts: FilterCounts;
   isRent: boolean;
   onChange: (f: Filters) => void;
   onReset: () => void;
@@ -106,16 +99,16 @@ export function FiltersSidebar({
         </button>
       </div>
       <Accordion title="Estado" defaultOpen>
-        <CheckList options={facets.states} counts={counts.states} selected={filters.states} onToggle={(o) => onChange({ ...filters, states: toggle(filters.states, o) })} />
+        <CheckList options={facets.states}selected={filters.states} onToggle={(o) => onChange({ ...filters, states: toggle(filters.states, o) })} />
       </Accordion>
       <Accordion title="Municipio" defaultOpen={filters.cities.length > 0}>
-        <CheckList options={facets.cities} counts={counts.cities} selected={filters.cities} onToggle={(o) => onChange({ ...filters, cities: toggle(filters.cities, o) })} />
+        <CheckList options={facets.cities}selected={filters.cities} onToggle={(o) => onChange({ ...filters, cities: toggle(filters.cities, o) })} />
       </Accordion>
       <Accordion title="Zona" defaultOpen={filters.zones.length > 0}>
-        <CheckList options={facets.zones} counts={counts.zones} selected={filters.zones} onToggle={(o) => onChange({ ...filters, zones: toggle(filters.zones, o) })} />
+        <CheckList options={facets.zones}selected={filters.zones} onToggle={(o) => onChange({ ...filters, zones: toggle(filters.zones, o) })} />
       </Accordion>
       <Accordion title="Tipo de propiedad" defaultOpen={filters.types.length > 0}>
-        <CheckList options={facets.types} counts={counts.types} selected={filters.types} onToggle={(o) => onChange({ ...filters, types: toggle(filters.types, o) })} />
+        <CheckList options={facets.types}selected={filters.types} onToggle={(o) => onChange({ ...filters, types: toggle(filters.types, o) })} />
       </Accordion>
       {/* `key`: si el rango cambia desde la URL (atrás/adelante), los campos se vuelven a llenar. */}
       <Accordion title={isRent ? "Precio de renta" : "Precio"} defaultOpen={filters.price.min !== undefined || filters.price.max !== undefined}>

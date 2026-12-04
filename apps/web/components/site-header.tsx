@@ -73,10 +73,13 @@ function Nav() {
     );
   }
 
+  // «Asesores» también está activo en el perfil de un asesor (/asesores/[id]).
+  const isCurrent = (href: string) => pathname === href || (href === "/asesores" && pathname.startsWith("/asesores/"));
   const cls = (active: boolean) => `${base} ${active ? current : idle}`;
   const links = [
     { href: "/home", label: "Inicio" },
     { href: "/properties", label: "Ver propiedades" },
+    { href: "/asesores", label: "Asesores" },
     { href: "/quienes-somos", label: "¿Quiénes somos?" },
   ];
   const guest = !demo && !loading && !session;
@@ -92,13 +95,13 @@ function Nav() {
   return (
     <>
       <nav className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-4 md:px-8">
-        <Link href="/home" className="mr-3 shrink-0 font-display text-xl font-bold tracking-tight text-ink">
+        <Link href="/home" className="-my-2 mr-3 shrink-0 py-2 font-display text-xl font-bold tracking-tight text-ink">
           COSA<span className="text-azure">VE</span>
         </Link>
 
         <div className="hidden items-center gap-1 lg:flex">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} aria-current={pathname === l.href ? "page" : undefined} className={cls(pathname === l.href)}>
+            <Link key={l.href} href={l.href} aria-current={isCurrent(l.href) ? "page" : undefined} className={cls(isCurrent(l.href))}>
               {l.label}
             </Link>
           ))}
@@ -109,8 +112,8 @@ function Nav() {
         </div>
 
         <AuthLink
-          href="/vender"
-          aria-current={pathname === "/vender" ? "page" : undefined}
+          href="/quiero-vender"
+          aria-current={pathname === "/quiero-vender" ? "page" : undefined}
           className="btn btn-primary ml-auto hidden shrink-0 px-4 py-2 text-sm sm:inline-flex md:ml-2"
         >
           Publicar propiedad
@@ -183,13 +186,13 @@ function Nav() {
           </div>
           <div className="flex flex-col gap-1">
             {links.map((l) => (
-              <Link key={l.href} href={l.href} aria-current={pathname === l.href ? "page" : undefined} className={cls(pathname === l.href)}>
+              <Link key={l.href} href={l.href} aria-current={isCurrent(l.href) ? "page" : undefined} className={cls(isCurrent(l.href))}>
                 {l.label}
               </Link>
             ))}
           </div>
           <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3">
-            <AuthLink href="/vender" className="btn btn-primary px-4 py-2.5 text-sm sm:hidden">
+            <AuthLink href="/quiero-vender" className="btn btn-primary px-4 py-2.5 text-sm sm:hidden">
               Publicar propiedad
             </AuthLink>
             {guest && (

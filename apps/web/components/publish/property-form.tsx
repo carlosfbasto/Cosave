@@ -407,7 +407,7 @@ export function PropertyForm({ initial }: { initial?: MyProperty }) {
         <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 md:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <button type="button" onClick={goBack} className="cursor-pointer font-semibold text-ink transition-colors hover:text-azure">
+              <button type="button" onClick={goBack} className="-my-2 cursor-pointer py-2 font-semibold text-ink transition-colors hover:text-azure">
                 ← Volver
               </button>
               {property && (
@@ -733,7 +733,7 @@ export function PropertyForm({ initial }: { initial?: MyProperty }) {
                   Con la marca, tu propiedad aparece en el mapa del listado de búsqueda.
                 </p>
               </div>
-              <p className="text-[0.7rem] text-slate-400">
+              <p className="text-xs text-slate-400">
                 Catálogo de códigos postales:{" "}
                 <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-600">GeoNames</a> (CC BY 4.0).
               </p>
@@ -895,7 +895,7 @@ function ReviewChecklist({ items, className }: { items: { ok: boolean; optional?
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
                 {it.label}
-                {it.optional && <span className="rounded bg-white px-1.5 py-0.5 text-[0.7rem] font-semibold text-slate-500 ring-1 ring-slate-200">Opcional</span>}
+                {it.optional && <span className="rounded bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-500 ring-1 ring-slate-200">Opcional</span>}
               </p>
               <p className="truncate text-xs text-slate-500">{it.detail}</p>
             </div>

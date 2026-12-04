@@ -12,7 +12,7 @@ import { SELLER_REQUEST_KIND_ADMIN_LABEL, SELLER_REQUEST_KIND_LABEL, type Seller
 
 type Notice = Prisma.NotificationCreateManyInput;
 
-const inApp = (userId: string, subject: string, body: string, now: Date): Notice => ({
+export const inApp = (userId: string, subject: string, body: string, now: Date): Notice => ({
   userId,
   channel: "in_app",
   status: "sent",

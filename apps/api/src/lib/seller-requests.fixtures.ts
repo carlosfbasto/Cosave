@@ -83,7 +83,11 @@ export function createFakeDb() {
       state.calls.push("findMany");
       void orderBy; // siempre `createdAt desc, id desc`
       const list = rows.filter((x) => matches(x, where)).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id));
-      return list.slice(skip, take === undefined ? undefined : skip + take).map((r) => pick(r, select));
+      // `select.seller` (listado del admin): nombre desde `names` y un correo derivado del id.
+      return list.slice(skip, take === undefined ? undefined : skip + take).map((r) => ({
+        ...pick(r, select),
+        ...(select?.["seller"] ? { seller: { fullName: names.get(r.sellerId) ?? "", email: `${r.sellerId}@example.com` } } : {}),
+      }));
     },
     async count({ where }: { where?: Where }) {
       return rows.filter((x) => matches(x, where)).length;
