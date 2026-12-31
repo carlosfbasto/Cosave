@@ -1,6 +1,6 @@
 # Estado del proyecto COSAVE
 
-**Última actualización:** 2 de diciembre de 2026 (M1 etapa 2, avisos `in_app` de solicitudes, **integrada en `main` con el PR #16** — merge `6519ec5`, fusionado el 2-dic-2026 desde `feature/m1-avisos-solicitudes` —, con las pruebas del bloque «Ejecutadas el 2-dic-2026» de la sección 6; el resto del documento conserva el estado del 15 de noviembre). Las verificaciones de la sección 5 son del 2 de noviembre; las pruebas de la sección 6, del 2 al 5 de noviembre y del 12 de noviembre (bloque «Ejecutadas el 12-nov-2026») · **Base verificada el 15-nov-2026:** `main` y `origin/main` coinciden en `d529998`, el merge del PR #14 (fusionado el 15-nov-2026 desde `feature/m1-api-solicitudes`), que integró **M1 etapa 1**, la API de solicitudes de atención (`7195a61` y `7a47a15`). Antes, el PR #13 (`d039ef7`) fue solo documentación y el PR #12 integró H1, H2, H3 y H5. Esta actualización es solo documental y se prepara en una rama aparte creada desde esa base (`docs/estado-post-m1-etapa1`); al fusionarla, `main` avanzará más allá de `d529998`. Lo último de código en `main` es M1 etapa 1 (PR #14), que cambia la API y el paquete compartido pero no el sitio web; antes entraron las correcciones del PR #12 (H1, H2, H3 y H5), el PR #9 (`feature/admin-rediseno`: rediseño del panel admin, panel de revisión de propiedades y avisos `in_app` al dueño), el PR #8 y el PR #7 (`integracion/m0a-rediseno`: rediseños de publicación y perfil, y M2b).
+**Última actualización:** 8 de diciembre de 2026 (ver la sección 0). **Anterior:** 2 de diciembre de 2026 (M1 etapa 2, avisos `in_app` de solicitudes, **integrada en `main` con el PR #16** — merge `6519ec5`, fusionado el 2-dic-2026 desde `feature/m1-avisos-solicitudes` —, con las pruebas del bloque «Ejecutadas el 2-dic-2026» de la sección 6; el resto del documento conserva el estado del 15 de noviembre). Las verificaciones de la sección 5 son del 2 de noviembre; las pruebas de la sección 6, del 2 al 5 de noviembre y del 12 de noviembre (bloque «Ejecutadas el 12-nov-2026») · **Base verificada el 15-nov-2026:** `main` y `origin/main` coinciden en `d529998`, el merge del PR #14 (fusionado el 15-nov-2026 desde `feature/m1-api-solicitudes`), que integró **M1 etapa 1**, la API de solicitudes de atención (`7195a61` y `7a47a15`). Antes, el PR #13 (`d039ef7`) fue solo documentación y el PR #12 integró H1, H2, H3 y H5. Esta actualización es solo documental y se prepara en una rama aparte creada desde esa base (`docs/estado-post-m1-etapa1`); al fusionarla, `main` avanzará más allá de `d529998`. Lo último de código en `main` es M1 etapa 1 (PR #14), que cambia la API y el paquete compartido pero no el sitio web; antes entraron las correcciones del PR #12 (H1, H2, H3 y H5), el PR #9 (`feature/admin-rediseno`: rediseño del panel admin, panel de revisión de propiedades y avisos `in_app` al dueño), el PR #8 y el PR #7 (`integracion/m0a-rediseno`: rediseños de publicación y perfil, y M2b).
 
 Este archivo es el **estado vivo** del proyecto. No repite el roadmap ni la documentación técnica: los resume y enlaza. Si algo aquí contradice a `README.md` o a `docs/`, revisar ambos y corregir el que esté desactualizado.
 
@@ -9,6 +9,51 @@ Este archivo es el **estado vivo** del proyecto. No repite el roadmap ni la docu
 > - 📄 **Documentado, sin verificar hoy**: lo describen `README.md` o `docs/`, y el código existe, pero esta revisión no lo ejecutó ni lo recorrió.
 > - 🧪 **Pendiente de pruebas**: existe, falta un recorrido manual o una prueba automática.
 > - ⏳ **No desarrollado**.
+
+---
+
+## 0. Actualización del 8 de diciembre de 2026
+
+Rama `fix/frontend-mvp-verificacion` (sin commit ni fusión; `main` sin cambios). Donde esta sección contradiga a las siguientes, vale esta.
+
+**⚠️ Antes de lanzar:** **pausar** `COS-000001` a `COS-000014`: son propiedades de ejemplo. El 8-dic se transfirieron de «Anunciante Demo» a la cuenta de administrador sin cambiar nada más (ver `docs/plans/plan-2026-12-08-c.md`). El perfil «Anunciante Demo» quedó sin datos y falta confirmar su eliminación. `db:seed` ya no crea cuentas.
+
+**Comprobado en el navegador (entorno local contra la base de Supabase):**
+- Sin sesión: filtros, orden, paginación, mapa y búsqueda sin resultados; directorio de asesores vacío; rutas privadas piden sesión.
+- Cuenta de prueba: comparador, solicitud de asesor, «Mis solicitudes» y alta de asesor.
+- Administrador: solicitud `[PRUEBA]` a «En proceso», alta `[PRUEBA]` rechazada (estado «Necesita cambios», rol sin cambio), bitácora del rechazo y confirmación de «Vaciar» en la barra del comparador.
+- Avisos de ambos cambios: verificados en la base (consulta de solo lectura), **no en la campana de la cuenta de prueba**.
+- Servidor caído (simulado): portada, ficha y listado avisan sin propiedades ficticias; «Volver a intentar» recupera la ficha.
+- Cuentas de demostración: el api responde 401 en rutas de administrador y perfil sin token o con token falso; no existen en Supabase Auth.
+- Celular: simulado a 375 px. **No se probó en un teléfono real.**
+
+**Cambios:** portada sin cifras ni testimonios ficticios; sin contacto, equipo, sede ni políticas inventadas; misión y visión ocultas (borrador); sin propiedades de demostración cuando falla el servidor; cuentas de demostración desactivadas (solo desarrollo con `NEXT_PUBLIC_DEMO_ACCOUNTS=true`); búsqueda solo en MXN (sin tipo de cambio ficticio); no se inventa la zona «Centro»; confirmación en «Vaciar»; correcciones de diseño en cabecera, ficha, comparador, menú del perfil y formularios.
+
+**No se pudo o no se probó:**
+- Teléfono real y gestos táctiles del mapa.
+- Campana de la cuenta de prueba tras los cambios del administrador.
+- Aprobación de un asesor y su perfil público (no autorizado).
+- Solicitud de «información de servicios», publicación con fotos y favoritos con el servidor caído.
+- 17 pruebas de integración del api (necesitan una base de pruebas local).
+
+**Hallazgos sin corregir:**
+- Los cambios de estado de las solicitudes **no quedan en la bitácora**.
+- El panel admin en celular desplaza las tablas en horizontal.
+
+**Pendientes (cada función se planifica por separado):**
+- Unificar Comprador y Vendedor en «Usuario» (`docs/plans/diseno-roles-usuario.md`, sin aprobar).
+- Asignación de solicitudes a asesores.
+- Publicación de propiedades en nombre de clientes autorizados.
+- Suspensión y reactivación de cuentas.
+- Permisos exclusivos para asesores.
+- Historial de cambios de roles y permisos (hoy la bitácora cubre cambios de rol y revisión de asesores).
+- Tipo de cambio actualizado para volver a ofrecer precios en dólares.
+- Datos oficiales de contacto y equipo; misión y visión.
+- Pausar las propiedades de ejemplo antes del lanzamiento.
+
+**Datos de prueba que permanecen:** una solicitud de asesor «En proceso» y un alta «Necesita cambios», marcadas `[PRUEBA]`, con sus avisos y la entrada de bitácora.
+
+**Verificaciones:** `typecheck`, `lint` y `build` correctos; pruebas del api: 415 aprobadas y 17 omitidas.
 
 ---
 
@@ -77,9 +122,9 @@ El roadmap oficial está en `README.md`. Aquí se agrega **qué se comprobó**.
 | **Fase 0** | Arquitectura, planos, stack | ✅ Completa (según `README.md`) |
 | **Etapa 1** | BD, usuarios, roles, admin | 🔄 Migraciones aplicadas ✅. Usuarios, roles, panel admin y bitácora: 📄 (el panel admin se rediseñó y se comprobó visualmente el 5-nov). **Falta:** respaldos y su pantalla en el admin ⏳, **pantalla de la bitácora** (el api ya tiene `GET /admin/audit`, el web no la usa) ⏳, y paginación en usuarios y solicitudes (hoy fijas en 50) ⏳ |
 | **Etapa 2** | Publicar propiedades, fotos, revisión | 🔄 Código, migraciones y catálogo de códigos postales ✅ en BD. Flujo de publicar y subir fotos de punta a punta: 🧪 **sin probar**. **Falta:** videos / recorridos virtuales ⏳, tipos *oficina* y *rancho* ⏳ |
-| **Etapa 3** | Buscador, filtros, resultados, mapa | 🔄 Listado, ficha, portada y mapa leen del api (catálogo ✅). **M2b (api):** existen `GET /properties/search`, `/search/facets` y `/search/map` (paginación, filtros, texto libre, orden, conteos y recuadro del mapa en el servidor), con 202 pruebas automáticas ✅ (las de SQL corren en PGlite, no en PostgreSQL real). **Falta:** verificar los endpoints contra la BD real de Supabase 🧪 y migrar el web para que los consuma (hoy `apps/web/lib/search.ts` solo reutiliza el parser compartido; el catálogo sigue cargando hasta 500) ⏳. El mapa con gestos: 🧪 |
-| **Etapa 4** | Favoritos, comparador, contacto | 🔄 Favoritos y consultas: 📄 🧪 (con sesión). **Falta el comparador** ⏳ |
-| **Etapa 5** | "No encontré lo que busco", asesores, "Quiero vender" | 🔄 Búsquedas guardadas y avisos en la app por coincidencia: 📄 (el matching tiene 9 pruebas automáticas ✅). **Falta:** perfil y alta de asesor, directorio de asesores, solicitudes de venta/servicios, leads para asesores y avisos por email ⏳. **M1 etapa 1** (API de solicitudes de atención, `POST`/`GET /seller-requests`): integrada en `main` (PR #14), con la concurrencia validada en un PostgreSQL 17 local y **sin comprobar a través del pooler de Supabase**. **M1 etapa 2** (avisos `in_app` de solicitudes): implementada el 2-dic-2026 en `feature/m1-avisos-solicitudes` e **integrada en `main` con el PR #16** (merge `6519ec5`; integración 17 de 17 en PostgreSQL local). Faltan las pantallas y el panel (etapas 3 a 5) |
+| **Etapa 3** | Buscador, filtros, resultados, mapa | 🔄 El listado usa la búsqueda del servidor (filtros, orden, paginación y mapa), comprobado en local el 8-dic-2026. **Falta:** gestos táctiles del mapa en un teléfono real 🧪 |
+| **Etapa 4** | Favoritos, comparador, contacto | 🔄 Comparador (PR #18) comprobado el 8-dic-2026 con cuenta de prueba ✅. Favoritos y consultas: 📄 🧪 |
+| **Etapa 5** | "No encontré lo que busco", asesores, "Quiero vender" | 🔄 Búsquedas guardadas y avisos en la app: 📄. Solicitud de asesor y alta de asesor comprobadas el 8-dic-2026 ✅. **Falta:** probar la revisión del admin y el perfil público 🧪, leads para asesores y avisos por email ⏳ |
 | **Etapa 6** | Pruebas, seguridad, lanzamiento | ⏳ Hay una base: Vitest en el api, RLS en todas las tablas y bitácora. **Falta:** más pruebas, rate limiting, respaldos, correcciones y lanzamiento |
 
 **Después del MVP** (Fases A monetización, B consolidación y C escalamiento): ⏳ sin iniciar. Ver `README.md`.

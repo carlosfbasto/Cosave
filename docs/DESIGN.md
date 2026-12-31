@@ -292,3 +292,10 @@ Directorio público y alta de asesores. Mismo sistema visual (`ink`/`azure`, esc
 - **Admin** (`/admin/asesores`): tabla igual a la de solicitudes con filtro por estado y paginación; Aprobar, Rechazar y Suspender abren confirmación; rechazar y suspender exigen motivo y suspender es rojo.
 - **Entradas**: «Buscar un asesor» y «Soy asesor» en el pie, enlace «Ver el directorio de asesores» en la tarjeta de `/quiero-vender`, y «Mi perfil de asesor» en la barra lateral del perfil.
 - **Omitido por no tener datos reales**: foto, reseñas, calificaciones, número de operaciones, años de experiencia, idiomas y especialidades.
+
+## Portada, cabecera y errores de carga — nota COSAVE
+
+- **Portada**: sin cifras, testimonios ni calificaciones inventadas. En su lugar, `FeatureBar` (4 funciones reales) y `AudienceCards` (quien busca, quien vende o renta, asesores). Toda afirmación debe ser cierta hoy.
+- **Cabecera**: los enlaces se muestran desde `xl` (1280 px); por debajo, botón de menú. El buscador se amplía en `2xl`.
+- **Servidor sin respuesta**: `LoadError` (tarjeta con «Volver a intentar»). Nunca se sustituyen datos reales por datos de demostración.
+- **Datos sin definir** (contacto, equipo, costos, plazos): se omiten hasta tener los oficiales.
