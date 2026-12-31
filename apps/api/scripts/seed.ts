@@ -1,4 +1,5 @@
-// Uso: pnpm --filter @cosave/api db:seed
+// Uso: SEED_OWNER_EMAIL=<correo de una cuenta existente> pnpm --filter @cosave/api db:seed
+// Nunca crea cuentas: las propiedades de ejemplo quedan a nombre de una cuenta que ya exista.
 // Siembra las propiedades de ejemplo del web (mock-data) como `published`, para probar favoritos y contacto.
 // Es idempotente: se puede correr varias veces. Requiere haber aplicado las migraciones.
 import type { Amenity, Material, PropertyType } from "@cosave/shared";
@@ -22,13 +23,13 @@ const coords = (p: SeedProperty) => {
   return c ? { latitude: c[0] + (p.map.y - 50) / 2000, longitude: c[1] + (p.map.x - 50) / 2000 } : {};
 };
 
-const SEED_OWNER_ID = "00000000-0000-4000-8000-000000000001";
-
-const owner = await prisma.profile.upsert({
-  where: { id: SEED_OWNER_ID },
-  update: {},
-  create: { id: SEED_OWNER_ID, email: "anunciante.demo@cosave.local", fullName: "Anunciante Demo", role: "seller" },
-});
+const ownerEmail = process.env["SEED_OWNER_EMAIL"]?.trim();
+const owner = ownerEmail ? await prisma.profile.findUnique({ where: { email: ownerEmail }, select: { id: true, email: true } }) : null;
+if (!owner) {
+  console.error(ownerEmail ? "No existe una cuenta con ese correo. No se creó ni cambió nada." : "Falta SEED_OWNER_EMAIL (correo de una cuenta existente). No se creó ni cambió nada.");
+  await prisma.$disconnect();
+  process.exit(1);
+}
 
 for (const p of listedProperties) {
   const data = {
@@ -64,7 +65,7 @@ for (const p of listedProperties) {
   if (!row) continue;
   if (row._count.images === 0) await prisma.propertyImage.create({ data: { propertyId: row.id, storagePath: p.image, position: 0 } });
   if (!row.publishedAt) await prisma.property.update({ where: { id: row.id }, data: { publishedAt: new Date(p.publishedAt) } });
-  // Antes las dos bodegas se guardaban como `commercial`; solo se corrige en las del anunciante demo.
+  // Antes las dos bodegas se guardaban como `commercial`; solo se corrige en las de la cuenta indicada.
   if (row.ownerId === owner.id && row.type === "commercial" && DB_TYPE[p.type] !== "commercial") {
     await prisma.property.update({ where: { id: row.id }, data: { type: DB_TYPE[p.type] } });
   }
