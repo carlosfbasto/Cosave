@@ -99,7 +99,7 @@ function Nav() {
           COSA<span className="text-azure">VE</span>
         </Link>
 
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="hidden items-center gap-1 whitespace-nowrap xl:flex">
           {links.map((l) => (
             <Link key={l.href} href={l.href} aria-current={isCurrent(l.href) ? "page" : undefined} className={cls(isCurrent(l.href))}>
               {l.label}
@@ -154,7 +154,7 @@ function Nav() {
             )
           )}
           {guest && (
-            <span className="hidden items-center gap-1 lg:flex">
+            <span className="hidden items-center gap-1 whitespace-nowrap xl:flex">
               <Link href="/login" aria-current={pathname === "/login" ? "page" : undefined} className={cls(pathname === "/login")}>
                 Iniciar sesión
               </Link>
@@ -169,7 +169,7 @@ function Nav() {
             aria-expanded={menu}
             aria-controls="mobile-menu"
             aria-label={menu ? "Cerrar menú" : "Abrir menú"}
-            className={`${icon} cursor-pointer lg:hidden`}
+            className={`${icon} cursor-pointer xl:hidden`}
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d={menu ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} />
@@ -180,7 +180,7 @@ function Nav() {
 
       {/* Menú móvil: navegación, buscador y acceso. */}
       {menu && (
-        <div id="mobile-menu" className="border-t border-slate-200 bg-white px-4 pb-5 pt-3 lg:hidden">
+        <div id="mobile-menu" className="border-t border-slate-200 bg-white px-4 pb-5 pt-3 xl:hidden">
           <div className="mb-3 md:hidden [&_form]:ml-0 [&_input]:w-full">
             <SearchBox />
           </div>

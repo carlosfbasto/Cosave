@@ -59,16 +59,16 @@ export function ProfessionalForm({ current, onSaved }: { current: MyProfessional
     >
       <div>
         <label htmlFor="pf-company" className="mb-1 block text-[0.9rem] font-medium text-ink">Empresa o inmobiliaria <span className="font-normal text-slate-500">(opcional)</span></label>
-        <input id="pf-company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} maxLength={PROFESSIONAL_LIMITS.companyMax} className="field" />
+        <input id="pf-company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} maxLength={PROFESSIONAL_LIMITS.companyMax} className="field px-3 py-2.5" />
       </div>
       <div>
         <label htmlFor="pf-bio" className="mb-1 block text-[0.9rem] font-medium text-ink">Sobre ti <span className="font-normal text-slate-500">(opcional)</span></label>
-        <textarea id="pf-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={PROFESSIONAL_LIMITS.bioMax} rows={4} placeholder="Cuenta tu experiencia y en qué te especializas." className="field resize-y" />
+        <textarea id="pf-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={PROFESSIONAL_LIMITS.bioMax} rows={4} placeholder="Cuenta tu experiencia y en qué te especializas." className="field resize-y px-3 py-2.5" />
         <p className="mt-1 text-right text-xs text-slate-500">{bio.length}/{PROFESSIONAL_LIMITS.bioMax}</p>
       </div>
       <div>
         <label htmlFor="pf-license" className="mb-1 block text-[0.9rem] font-medium text-ink">Número de licencia <span className="font-normal text-slate-500">(opcional)</span></label>
-        <input id="pf-license" value={licenseNo} onChange={(e) => setLicenseNo(e.target.value)} maxLength={PROFESSIONAL_LIMITS.licenseMax} disabled={approved} aria-describedby="pf-license-hint" className="field disabled:bg-slate-100 disabled:text-slate-500" />
+        <input id="pf-license" value={licenseNo} onChange={(e) => setLicenseNo(e.target.value)} maxLength={PROFESSIONAL_LIMITS.licenseMax} disabled={approved} aria-describedby="pf-license-hint" className="field px-3 py-2.5 disabled:bg-slate-100 disabled:text-slate-500" />
         <p id="pf-license-hint" className="mt-1 text-xs text-slate-500">
           {approved ? "Ya fue revisada y no se puede cambiar. Escribe a COSAVE si necesitas corregirla." : "Solo la ve el equipo de COSAVE para revisar tu solicitud; no se muestra en el directorio."}
         </p>

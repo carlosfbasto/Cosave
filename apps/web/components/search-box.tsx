@@ -147,7 +147,7 @@ export function SearchBox() {
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         autoComplete="off"
-        className="w-[22ch] max-w-full rounded-lg xl:w-[28ch] border border-slate-200 bg-slate-50 py-2 pl-3 pr-[4.5rem] text-sm text-ink placeholder:text-slate-400 transition-[border-color,box-shadow,background-color] focus:border-azure focus:bg-white focus:outline-none focus:ring-2 focus:ring-azure/15 [&::-webkit-search-cancel-button]:hidden"
+        className="w-[22ch] max-w-full rounded-lg xl:w-[25ch] 2xl:w-[28ch] border border-slate-200 bg-slate-50 py-2 pl-3 pr-[4.5rem] text-sm text-ink placeholder:text-slate-400 transition-[border-color,box-shadow,background-color] focus:border-azure focus:bg-white focus:outline-none focus:ring-2 focus:ring-azure/15 [&::-webkit-search-cancel-button]:hidden"
       />
       <div className="absolute inset-y-0 right-0 flex items-center">
         {text && (

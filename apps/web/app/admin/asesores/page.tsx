@@ -141,7 +141,7 @@ export default function AdminAdvisorsPage() {
               <>
                 <p>{suspending ? "Saldrá del directorio y su rol pasará a «vendedor». " : ""}Le llegará un aviso con este motivo para que pueda corregirlo.</p>
                 <label htmlFor="pf-note" className="block text-[0.9rem] font-medium text-ink">Motivo</label>
-                <textarea id="pf-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={PROFESSIONAL_LIMITS.noteMax} rows={3} aria-invalid={tried && !note.trim()} className={`field resize-y ${tried && !note.trim() ? "border-red-500" : ""}`} />
+                <textarea id="pf-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={PROFESSIONAL_LIMITS.noteMax} rows={3} aria-invalid={tried && !note.trim()} className={`field resize-y px-3 py-2.5 ${tried && !note.trim() ? "border-red-500" : ""}`} />
                 {tried && !note.trim() && <p role="alert" className="text-xs text-red-600">Escribe el motivo para que la persona sepa qué corregir.</p>}
               </>
             )}

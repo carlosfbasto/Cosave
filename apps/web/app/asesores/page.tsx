@@ -40,11 +40,11 @@ export default function AdvisorsPage() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="flex-1">
           <label htmlFor="as-q" className="sr-only">Buscar por nombre o empresa</label>
-          <input id="as-q" value={text} onChange={(e) => { setText(e.target.value); setPage(1); }} maxLength={80} placeholder="Buscar por nombre o empresa" className="field" />
+          <input id="as-q" value={text} onChange={(e) => { setText(e.target.value); setPage(1); }} maxLength={80} placeholder="Buscar por nombre o empresa" className="field px-3 py-2.5" />
         </div>
         <div className="sm:w-64">
           <label htmlFor="as-city" className="sr-only">Municipio</label>
-          <select id="as-city" value={city} onChange={(e) => { setCity(e.target.value); setPage(1); }} className="field cursor-pointer">
+          <select id="as-city" value={city} onChange={(e) => { setCity(e.target.value); setPage(1); }} className="field cursor-pointer px-3 py-2.5">
             <option value="">Todos los municipios</option>
             {facets.facets?.city.map((c) => <option key={c.key} value={c.value}>{c.label}</option>)}
           </select>

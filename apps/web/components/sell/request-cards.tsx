@@ -118,7 +118,7 @@ function RequestCard({ card, open, loading, onChanged }: { card: (typeof CARDS)[
               placeholder={card.placeholder}
               aria-invalid={tried && missing}
               aria-describedby={tried && missing ? `err-notes-${card.kind}` : undefined}
-              className={`field resize-y ${tried && missing ? "border-red-500" : ""}`}
+              className={`field resize-y px-3 py-2.5 ${tried && missing ? "border-red-500" : ""}`}
             />
             <div className="mt-1 flex justify-between gap-3 text-xs">
               {tried && missing ? (
