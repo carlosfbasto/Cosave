@@ -10,15 +10,15 @@ import { ShareButton } from "@/components/property-detail/share-button";
 import { ShowcaseGrid } from "@/components/home/property-showcase-card";
 import { LocationMapView } from "@/components/property-detail/location-map-view";
 import { AMENITY_LABEL, MATERIAL_LABEL, UNAVAILABLE_LABEL } from "@cosave/shared";
+import { LoadError } from "@/components/load-error";
 import { fetchCatalog, fetchProperty } from "@/lib/catalog";
-import { cityCoords, formatMxn, galleryFor, paragraphsFor, similarTo, slugify } from "@/lib/mock-data";
-import { advertiserOf } from "@/lib/mock-users";
+import { cityCoords, formatMxn, similarTo, slugify } from "@/lib/mock-data";
 
 /** Vista previa al compartir el enlace (título, descripción e imagen de la propiedad). */
 export async function generateMetadata({ params }: PageProps<"/properties/[code]">): Promise<Metadata> {
   const { code } = await params;
   const found = await fetchProperty(code);
-  if (!found.found) return { title: "Propiedad no encontrada — COSAVE" };
+  if (!found.found) return { title: found.error ? "COSAVE" : "Propiedad no encontrada — COSAVE" };
   const p = found.property;
   const title = `${p.title} en ${p.city} — COSAVE`;
   return {
@@ -43,22 +43,27 @@ const icons = {
 
 const card = "rounded-2xl border border-slate-200 bg-white p-6 sm:p-8";
 
-/** Ficha de una propiedad. Los datos vienen del api; sin api se muestran los de demostración. */
+/** Ficha de una propiedad. Los datos vienen del api; si no responde se avisa y se puede reintentar. */
 export default async function PropertyDetailPage({ params }: PageProps<"/properties/[code]">) {
   const { code } = await params;
   const found = await fetchProperty(code);
-  if (!found.found) notFound();
-  const { property: p, status, source } = found;
+  if (!found.found) {
+    if (!found.error) notFound();
+    return (
+      <main className="flex-1 bg-slate-50">
+        <LoadError title="No pudimos cargar esta propiedad" />
+      </main>
+    );
+  }
+  const { property: p, status } = found;
   const unavailable = status === "published" ? null : (UNAVAILABLE_LABEL[status] ?? "Retirada");
-  const demo = source === "demo";
 
   const isRent = p.operation === "rent";
-  const where = [p.zone && !demo ? p.zone : null, p.city, p.state].filter(Boolean).join(", ");
+  const where = [p.zone, p.city, p.state].filter(Boolean).join(", ");
   const info = `${isRent ? "En Renta" : "En Venta"} | ${p.type} | ${p.city}, ${p.state}${p.area ? ` | ${p.area.toLocaleString("es-MX")} m²` : ""}`;
-  const paragraphs = demo ? paragraphsFor(p) : p.description ? p.description.split(/\n{2,}/) : [];
+  const paragraphs = p.description ? p.description.split(/\n{2,}/) : [];
   const amenities = p.amenities.map((a) => AMENITY_LABEL[a]).filter(Boolean);
   const materials = p.materials.map((m) => MATERIAL_LABEL[m]).filter(Boolean);
-  const advertiser = demo ? advertiserOf(p.code) : undefined;
   const catalog = (await fetchCatalog()).items;
   const similar = similarTo(p, catalog).slice(0, 4);
   const sameKind = catalog.filter((o) => o.code !== p.code && o.type === p.type && o.operation === p.operation).length;
@@ -106,7 +111,7 @@ export default async function PropertyDetailPage({ params }: PageProps<"/propert
             </nav>
             <span className="label-sm rounded-md bg-slate-100 px-2.5 py-1 text-slate-600">Clave {p.code}</span>
           </div>
-          <div className="flex items-center gap-2 [&>button]:py-1.5 [&>button]:text-sm">
+          <div className="flex flex-wrap items-center gap-2 [&>button]:whitespace-nowrap [&>button]:py-1.5 [&>button]:text-sm">
             {!unavailable && <FavoriteAction code={p.code} />}
             {!unavailable && <CompareAction code={p.code} />}
             <ShareButton code={p.code} title={p.title} />
@@ -115,10 +120,10 @@ export default async function PropertyDetailPage({ params }: PageProps<"/propert
       </div>
 
       <div className="mx-auto max-w-[1440px] px-4 pb-16 pt-6 md:px-8">
-        <PhotoMosaic images={demo ? galleryFor(p) : (p.images?.length ? p.images : [p.image])} alt={p.title} info={info} />
+        <PhotoMosaic images={p.images?.length ? p.images : [p.image]} alt={p.title} info={info} />
 
         {/* Escritorio: contenido (8 columnas) + panel del anunciante fijo (4). Móvil: el panel va tras el título y los datos. */}
-        <div className="mt-8 grid items-start gap-8 lg:grid-cols-12">
+        <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
           <div className="min-w-0 space-y-6 lg:col-span-8 lg:row-start-1">
             {unavailable && (
               <p role="status" className="rounded-xl border border-slate-300 bg-white p-4 text-sm font-semibold text-ink">
@@ -165,8 +170,7 @@ export default async function PropertyDetailPage({ params }: PageProps<"/propert
           {/* Panel del anunciante */}
           <aside className="lg:sticky lg:top-36 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1">
             <Advertiser
-              user={advertiser}
-              listed={advertiser?.propertyCodes.length ?? 0}
+              listed={0}
               name={found.advertiser?.fullName}
               memberSince={found.advertiser?.memberSince}
               property={{ code: p.code, title: p.title }}

@@ -7,6 +7,7 @@ import { use } from "react";
 import { loginUrl } from "@/lib/auth";
 import { BackButton } from "@/components/back-button";
 import { FavoriteButton } from "@/components/favorite-button";
+import { LoadError } from "@/components/load-error";
 import { NoticeCard } from "@/components/notice-card";
 import { PropertyRowCard, statsOf } from "@/components/properties/property-row-card";
 import { StatIcon } from "@/components/property-icons";
@@ -48,6 +49,8 @@ export default function FavoritesPage({ params }: PageProps<"/favorites/[id]">) 
   if (!isOwner) {
     return <NoticeCard title="Sin acceso" text="Solo puedes ver y modificar tus propios favoritos." href={`/favorites/${meId}`} cta="Ir a mis favoritos" />;
   }
+
+  if (props.error) return <LoadError title="No pudimos cargar tus favoritos" onRetry={props.retry} />;
 
   const items = props.items;
   const unavailableOf = (code: string) => {
@@ -136,7 +139,7 @@ export default function FavoritesPage({ params }: PageProps<"/favorites/[id]">) 
 
                 <div className="flex flex-1 flex-col gap-2 p-5">
                   <p className="label-sm truncate text-azure">
-                    {p.zone} • {p.city}
+                    {[p.zone, p.city].filter(Boolean).join(" • ")}
                   </p>
                   <h2 className="line-clamp-1 text-[1.05rem] font-semibold text-ink">
                     <Link href={href} className="hover:underline">

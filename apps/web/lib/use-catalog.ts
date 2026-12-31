@@ -8,9 +8,9 @@ import type { ListedProperty } from "./mock-data";
 let cache: { items: ListedProperty[]; at: number } | null = null;
 let inflight: Promise<ListedProperty[]> | null = null;
 
-type CatalogState = { items: ListedProperty[]; ready: boolean };
+type CatalogState = { items: ListedProperty[]; ready: boolean; error: boolean };
 /** Lo que el servidor siempre pinta (sin catálogo). También es lo que React usa mientras hidrata. */
-const NOT_READY: CatalogState = { items: [], ready: false };
+const NOT_READY: CatalogState = { items: [], ready: false, error: false };
 let snapshot: CatalogState = NOT_READY;
 const listeners = new Set<() => void>();
 
@@ -22,9 +22,10 @@ function subscribe(listener: () => void) {
 export function loadCatalog(): Promise<ListedProperty[]> {
   if (cache && Date.now() - cache.at < 60_000) return Promise.resolve(cache.items);
   inflight ??= fetchCatalog()
-    .then(({ items }) => {
-      cache = { items, at: Date.now() };
-      snapshot = { items, ready: true };
+    .then(({ items, error }) => {
+      // Un fallo no se guarda en caché: el siguiente intento vuelve a pedir el catálogo.
+      cache = error ? null : { items, at: Date.now() };
+      snapshot = { items, ready: true, error };
       listeners.forEach((l) => l());
       return items;
     })
@@ -49,21 +50,24 @@ export function useCatalog(): CatalogState {
 }
 
 /** Propiedades por código, incluso las que ya no están publicadas (vendida, pausada…). */
-export function useProperties(codes: string[]): { items: ListedProperty[]; ready: boolean } {
-  const { items: catalog, ready: catalogReady } = useCatalog();
+export function useProperties(codes: string[]): { items: ListedProperty[]; ready: boolean; error: boolean; retry: () => void } {
+  const { items: catalog, ready: catalogReady, error: catalogError } = useCatalog();
   const [extra, setExtra] = useState<Record<string, ListedProperty | null>>({});
+  const [failed, setFailed] = useState(false);
   const key = codes.join(",");
   const missing = useMemo(
-    () => (catalogReady ? codes.filter((c) => !catalog.some((p) => p.code === c) && !(c in extra)) : []),
+    () => (catalogReady && !catalogError && !failed ? codes.filter((c) => !catalog.some((p) => p.code === c) && !(c in extra)) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [catalogReady, catalog, key, extra],
+    [catalogReady, catalogError, failed, catalog, key, extra],
   );
 
   useEffect(() => {
     if (!missing.length) return;
     let alive = true;
-    void Promise.all(missing.map((c) => fetchProperty(c).then((r) => [c, r.found ? r.property : null] as const))).then((pairs) => {
-      if (alive) setExtra((prev) => ({ ...prev, ...Object.fromEntries(pairs) }));
+    void Promise.all(missing.map((c) => fetchProperty(c).then((r) => [c, r] as const))).then((results) => {
+      if (!alive) return;
+      if (results.some(([, r]) => !r.found && r.error)) return setFailed(true);
+      setExtra((prev) => ({ ...prev, ...Object.fromEntries(results.map(([c, r]) => [c, r.found ? r.property : null])) }));
     });
     return () => {
       alive = false;
@@ -71,5 +75,9 @@ export function useProperties(codes: string[]): { items: ListedProperty[]; ready
   }, [missing]);
 
   const items = codes.flatMap((c) => catalog.find((p) => p.code === c) ?? extra[c] ?? []);
-  return { items, ready: catalogReady && missing.length === 0 };
+  const retry = () => {
+    setFailed(false);
+    void loadCatalog();
+  };
+  return { items, ready: catalogReady && missing.length === 0, error: catalogError || failed, retry };
 }

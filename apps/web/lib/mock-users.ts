@@ -36,7 +36,8 @@ export interface MockUser {
   admin?: { permissions: string[]; pendingReviews: number };
 }
 
-export const mockUsers: MockUser[] = [
+/** Vacía salvo en desarrollo con `NEXT_PUBLIC_DEMO_ACCOUNTS=true` (ver demo-credentials). */
+export const mockUsers: MockUser[] = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_DEMO_ACCOUNTS === "true" ? [
   {
     id: "usr-001", fullName: "Admin COSAVE", email: "admin@cosave.com", phone: "(999) 000-0001", role: "admin",
     avatar: "/avatars/u7.jpg", city: "Mérida", joinedAt: "2025-08-01", lastAccess: "2026-10-07", verified: true,
@@ -65,13 +66,9 @@ export const mockUsers: MockUser[] = [
     propertyCodes: ["COS-000002", "COS-000003", "COS-000005", "COS-000006", "COS-000009", "COS-000010", "COS-000011", "COS-000013"],
     agent: { company: "Pech Bienes Raíces", license: "YUC-AI-04821", rating: 4.8, clients: 12, closedDeals: 37 },
   },
-];
+] : [];
 
 export const getMockUser = (id: string) => mockUsers.find((u) => u.id === id);
-
-/** Anunciante (propietario o asesor) de una propiedad; undefined si la publica la propia plataforma. */
-export const advertiserOf = (code: string) =>
-  mockUsers.find((u) => (u.role === "seller" || u.role === "agent") && u.propertyCodes.includes(code));
 
 const DATE_OPTIONS = { day: "numeric", month: "long", year: "numeric" } as const;
 

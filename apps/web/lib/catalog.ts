@@ -1,9 +1,9 @@
 import type { Amenity, Material, OperationType, PropertyStatus, PropertyType as DbType } from "@cosave/shared";
-import { DB_TYPE, listedProperties, type ListedProperty, type PropertyType } from "./mock-data";
+import { DB_TYPE, type ListedProperty, type PropertyType } from "./mock-data";
 
 /**
  * Catálogo público desde el api (`GET /properties/catalog` y `GET /properties/:code`).
- * Si el api no responde se usan los datos de demostración, para que el sitio no quede vacío en desarrollo.
+ * Si el api no responde se informa el error: nunca se muestran propiedades ficticias en su lugar.
  */
 export interface ApiProperty {
   code: string;
@@ -47,7 +47,7 @@ export function toListed(a: ApiProperty): ListedProperty {
     price: a.price,
     city: a.city,
     state: a.state,
-    zone: a.zone ?? "Centro",
+    zone: a.zone ?? "",
     // Un tipo que esta versión de la web aún no conoce se muestra como «Otro» en vez de romper la página.
     type: TYPE_LABEL[a.type] ?? "Otro",
     bedrooms: a.bedrooms ?? 0,
@@ -69,32 +69,31 @@ export function toListed(a: ApiProperty): ListedProperty {
   };
 }
 
-/** Catálogo publicado. `source: "demo"` indica que el api no respondió. */
-export async function fetchCatalog(): Promise<{ items: ListedProperty[]; source: "api" | "demo" }> {
+/** Catálogo publicado. `error: true` indica que el api no respondió. */
+export async function fetchCatalog(): Promise<{ items: ListedProperty[]; error: boolean }> {
   try {
     const res = await fetch(`${API()}/properties/catalog`, { next: { revalidate: 30 } });
     if (!res.ok) throw new Error(String(res.status));
     const body = (await res.json()) as { data: ApiProperty[] };
-    return { items: body.data.map(toListed), source: "api" };
+    return { items: body.data.map(toListed), error: false };
   } catch {
-    return { items: listedProperties, source: "demo" };
+    return { items: [], error: true };
   }
 }
 
 export type PropertyLookup =
-  | { found: true; property: ListedProperty; status: PropertyStatus; advertiser?: ApiProperty["advertiser"]; source: "api" | "demo" }
-  | { found: false };
+  | { found: true; property: ListedProperty; status: PropertyStatus; advertiser?: ApiProperty["advertiser"] }
+  | { found: false; error: boolean };
 
-/** Una propiedad por código, con su estado (la ficha avisa si ya no está disponible). */
+/** Una propiedad por código, con su estado. `error: true`: no se pudo consultar (distinto de «no existe»). */
 export async function fetchProperty(code: string): Promise<PropertyLookup> {
   try {
     const res = await fetch(`${API()}/properties/${encodeURIComponent(code)}`, { next: { revalidate: 30 } });
-    if (res.status === 404) return { found: false };
+    if (res.status === 404) return { found: false, error: false };
     if (!res.ok) throw new Error(String(res.status));
     const { data } = (await res.json()) as { data: ApiProperty };
-    return { found: true, property: toListed(data), status: data.status, advertiser: data.advertiser, source: "api" };
+    return { found: true, property: toListed(data), status: data.status, advertiser: data.advertiser };
   } catch {
-    const demo = listedProperties.find((p) => p.code === code);
-    return demo ? { found: true, property: demo, status: "published", source: "demo" } : { found: false };
+    return { found: false, error: true };
   }
 }

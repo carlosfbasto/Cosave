@@ -15,8 +15,6 @@ export function SiteFooter() {
           <p className="mt-3 max-w-sm text-[0.95rem] leading-relaxed">
             Encuentra tu propiedad ideal. Si no está todavía, guarda tu búsqueda y te avisamos.
           </p>
-          <p className="mt-4 text-sm">contacto@cosave.example</p>
-          <p className="text-sm">+52 999 000 0000</p>
         </div>
         {cols.map((c) => (
           <nav key={c.title} aria-label={c.title}>

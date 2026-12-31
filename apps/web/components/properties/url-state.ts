@@ -66,7 +66,8 @@ export function parseSearch(sp: URLSearchParams, facets: Facets): SearchState {
     const r: Range = { min: num(sp.get(`${param}_min`)), max: num(sp.get(`${param}_max`)) };
     filters[key] = r;
   }
-  filters.currency = sp.get("moneda") === "USD" ? "USD" : "MXN";
+  // Enlaces antiguos en dólares: se descarta el rango para no leer esas cifras como pesos.
+  if (sp.get("moneda") === "USD") filters.price = {};
   const orden = sp.get("orden");
   const vista = sp.get("vista");
   const view = (Object.keys(viewParam) as View[]).find((v) => viewParam[v] === vista) ?? "split";
@@ -85,7 +86,6 @@ export function toQuery({ filters, sort, q, view, page }: SearchState, facets: F
     if (r.min !== undefined) sp.set(`${param}_min`, String(r.min));
     if (r.max !== undefined) sp.set(`${param}_max`, String(r.max));
   }
-  if (filters.currency === "USD") sp.set("moneda", "USD");
   if (sort !== "recent") sp.set("orden", sort);
   if (viewParam[view]) sp.set("vista", viewParam[view]);
   if (page > 1) sp.set("pagina", String(page));

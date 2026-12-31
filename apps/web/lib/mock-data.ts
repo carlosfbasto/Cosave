@@ -33,21 +33,8 @@ export const allMockProperties = [...featuredProperties, ...recentProperties];
 export const steps = [
   { title: "Busca", text: "Filtra por ubicación, tipo y presupuesto para ver las propiedades disponibles." },
   { title: "Guarda tu búsqueda", text: "¿No hay nada aún? Guarda tus criterios y COSAVE trabaja por ti." },
-  { title: "Te avisamos", text: "Recibes una alerta en cuanto se publique una propiedad que coincida." },
-  { title: "Contacta", text: "Habla directo con el propietario o con un asesor y da el siguiente paso." },
-];
-
-export const trustStats = [
-  { value: "+2,700", label: "Propiedades publicadas", detail: "Casas, departamentos, terrenos y bodegas" },
-  { value: "+15,000", label: "Usuarios registrados", detail: "Compradores, propietarios y asesores" },
-  { value: "+1,200", label: "Alertas cumplidas", detail: "Coincidencias avisadas a tiempo" },
-  { value: "4.8/5", label: "Satisfacción promedio", detail: "Calificación de nuestros usuarios" },
-];
-
-export const testimonials = [
-  { name: "Mariana López", role: "Compradora, Mérida", text: "Guardé mi búsqueda y a las dos semanas me avisaron de una casa justo en mi presupuesto." },
-  { name: "Jorge Ramírez", role: "Propietario, Monterrey", text: "Publiqué mi departamento en minutos y recibí contactos reales desde el primer día." },
-  { name: "Andrea Torres", role: "Asesora inmobiliaria", text: "Las solicitudes llegan ya filtradas. Me ahorra horas de trabajo cada semana." },
+  { title: "Te avisamos", text: "Recibes un aviso dentro de COSAVE cuando se publique una propiedad que coincida." },
+  { title: "Contacta", text: "Envía tu interés al anunciante desde la ficha y da el siguiente paso." },
 ];
 
 export const formatMxn = (n: number) =>
@@ -186,22 +173,7 @@ export const locationTiles = [
   { value: "Panabá", image: "/img/villa-piscina.jpg" },
 ].map((l) => ({ ...l, label: l.value, slug: slugify(l.value), count: countBy("city", l.value) }));
 
-export const USD_RATE = 17; // ficticio
-
 /* ---------- Ficha de propiedad (datos ficticios) ---------- */
-
-const galleryPool: Partial<Record<PropertyType, string[]>> = {
-  Casa: ["casa-lujo", "casa-moderna", "casa-noche", "sala", "casa-arbol", "villa-resort", "casa-porche"],
-  Departamento: ["depto-sala", "depto-plantas", "sala", "edificio"],
-  "Bodega Comercial": ["bodega-comercial", "bodega-industrial", "edificio", "rascacielos"],
-  "Bodega Industrial": ["bodega-industrial", "bodega-comercial", "edificio", "rascacielos"],
-};
-
-/** 4 fotos: la principal + 3 de apoyo según el tipo. */
-export function galleryFor(p: ListedProperty): string[] {
-  const extras = (galleryPool[p.type] ?? []).map((n) => `/img/${n}.jpg`).filter((src) => src !== p.image);
-  return [p.image, ...extras.slice(0, 3)];
-}
 
 export const cityCoords: Record<string, { lat: number; lon: number }> = {
   Mérida: { lat: 20.9674, lon: -89.5926 },
@@ -209,17 +181,6 @@ export const cityCoords: Record<string, { lat: number; lon: number }> = {
   Tizimín: { lat: 21.1426, lon: -88.1503 },
   Panabá: { lat: 21.2917, lon: -88.2689 },
 };
-
-/** Descripción larga de una propiedad de ejemplo. */
-export function paragraphsFor(p: ListedProperty): string[] {
-  const industrial = p.type.startsWith("Bodega");
-  return [
-    `${p.title} es una propiedad ${p.operation === "rent" ? "en renta" : "en venta"} ubicada en ${p.city}, Yucatán. ${p.description}`,
-    industrial
-      ? "Cuenta con estructura metálica, piso de concreto pulido de alta resistencia, buena iluminación natural y accesos amplios para vehículos de carga."
-      : "Cuenta con espacios amplios y bien ventilados, acabados de calidad y una distribución pensada para la comodidad de la familia.",
-  ];
-}
 
 /** Propiedades similares: mismo tipo y operación primero, luego misma ciudad, luego el resto. */
 export function similarTo(p: ListedProperty, pool: ListedProperty[] = listedProperties, n = 8): ListedProperty[] {

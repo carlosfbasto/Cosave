@@ -30,7 +30,7 @@ function popupHtml(p: MapPoint): string {
     <img src="${esc(p.image ?? PLACEHOLDER_IMAGE)}" alt="" style="display:block;width:100%;height:120px;object-fit:cover;border-radius:12px" />
     <div style="margin-top:8px;font:700 16px/1.3 var(--font-jakarta),sans-serif;color:#0f172a">${esc(formatMxn(p.price))} <span style="font:600 11px var(--font-inter),sans-serif;color:#64748b">MXN${p.operation === "rent" ? " /mes" : ""}</span></div>
     <div style="margin-top:2px;font:600 12px/1.4 var(--font-inter),sans-serif;color:#334155">${esc(p.title)}</div>
-    <div style="font:400 12px/1.4 var(--font-inter),sans-serif;color:#64748b">${esc(p.zone ?? "Centro")} • ${esc(p.city)}${area > 0 ? ` (${area.toLocaleString("es-MX")} m²)` : ""}</div>
+    <div style="font:400 12px/1.4 var(--font-inter),sans-serif;color:#64748b">${esc([p.zone, p.city].filter(Boolean).join(" • "))}${area > 0 ? ` (${area.toLocaleString("es-MX")} m²)` : ""}</div>
     <div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;font:400 12px var(--font-inter),sans-serif;color:#64748b"><span>${esc(facts)}</span><span style="color:#0284c7;font-weight:600">Ver detalle →</span></div>
   </a>`;
 }
