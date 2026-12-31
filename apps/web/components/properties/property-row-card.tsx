@@ -79,7 +79,7 @@ export function PropertyRowCard({ p, active = false, onHover }: { p: ListedPrope
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p className="label-sm truncate text-azure">
-            {p.zone} • {p.city}
+            {[p.zone, p.city].filter(Boolean).join(" • ")}
           </p>
           {active ? (
             <span className="flex items-center gap-1 text-xs font-semibold text-azure">

@@ -76,7 +76,7 @@ export function ComparisonTable({ items, onRemove, onClear }: { items: Compariso
               <th className="sticky left-0 z-10 bg-white" />
               {items.map((i) => (
                 <th key={i.code} className="min-w-[11rem] px-3 py-3 text-left align-top font-normal">
-                  <div className="relative mb-2 aspect-[16/10] overflow-hidden rounded-lg bg-slate-100">
+                  <div className="relative mb-2 aspect-[16/10] w-44 overflow-hidden rounded-lg bg-slate-100">
                     {i.coverImage && <Image src={i.coverImage} alt={i.title} fill sizes="220px" className={`object-cover ${available(i) ? "" : "opacity-50 grayscale"}`} />}
                   </div>
                   {!available(i) && <span className="mb-1 inline-block rounded bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">{STATUS_NOTE[i.status] ?? "No disponible"}</span>}
@@ -128,7 +128,7 @@ export function ComparisonTable({ items, onRemove, onClear }: { items: Compariso
           setConfirmClear(false);
         }}
       >
-        Se quitarán las {items.length} propiedades de tu comparador. Las propiedades no se borran.
+        {items.length === 1 ? "Se quitará la propiedad" : `Se quitarán las ${items.length} propiedades`} de tu comparador. Las propiedades no se borran.
       </ConfirmDialog>
     </div>
   );

@@ -22,6 +22,9 @@ Cada app lee su propio archivo (ambos ignorados por git, nunca se commitean):
 
 Para crear cuentas reales, en Supabase → Authentication → URL Configuration agrega `http://localhost:5300` como Site URL y `http://localhost:5300/**` en Redirect URLs. Con la confirmación de correo activa, el usuario debe abrir el enlace que recibe antes de entrar.
 
+### Cuentas de demostración (solo diseño local)
+Desactivadas por defecto. Para usarlas en tu computadora agrega `NEXT_PUBLIC_DEMO_ACCOUNTS=true` a `apps/web/.env.local` y reinicia `pnpm dev`. Solo funcionan en desarrollo; nunca en una compilación de producción. No dan acceso al api. Las credenciales están en `apps/web/lib/demo-credentials.ts`.
+
 ## Comandos
 `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm --filter @cosave/api db:validate` · `db:migrate` (dev) · `db:deploy` · `db:make-admin <correo>`
 
@@ -40,4 +43,4 @@ Reglas completas en `AGENTS.md`.
 1. En Supabase → Storage crea el bucket **`property-images`** y márcalo como **público** (solo lectura pública; solo el api escribe).
 2. Pon `SUPABASE_SERVICE_ROLE_KEY` en `apps/api/.env` (Project Settings → API → `service_role`). **Nunca** en `apps/web`.
 3. `PUBLISH_REQUIRES_APPROVAL=true` (por defecto) deja las publicaciones nuevas en `pending` hasta que un admin las apruebe en `/admin`.
-4. Aplica las migraciones (`db:deploy`) y vuelve a correr `db:seed` para que las propiedades de ejemplo tengan foto, fecha y coordenadas.
+4. Aplica las migraciones (`db:deploy`) y vuelve a correr `db:seed` (requiere `SEED_OWNER_EMAIL` con el correo de una cuenta existente; ver `docs/DATABASE.md`) para que las propiedades de ejemplo tengan foto, fecha y coordenadas.

@@ -11,7 +11,7 @@ import {
 } from "@cosave/shared";
 import { ValidatedField } from "@/components/validated-field";
 import { useCurrentUser } from "@/lib/current-user";
-import { formatMxn, USD_RATE } from "@/lib/mock-data";
+import { formatMxn } from "@/lib/mock-data";
 import { saveSearch } from "@/lib/saved-searches";
 import { norm, type ParsedQuery } from "@/lib/search";
 import type { Filters } from "./filters-sidebar";
@@ -55,9 +55,8 @@ export function draftFromSearch(
 ): SearchDraft {
   const text = norm(q);
   const one = (list: string[]) => (list.length === 1 ? list[0]! : "");
-  const rate = filters.currency === "USD" ? USD_RATE : 1;
   const price = (filter: number | undefined, typed: number | undefined) => {
-    const n = filter !== undefined ? filter * rate : typed;
+    const n = filter ?? typed;
     return n === undefined ? "" : String(Math.round(n));
   };
   return {

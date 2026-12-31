@@ -10,7 +10,6 @@ export interface Filters {
   zones: string[];
   types: string[];
   price: Range;
-  currency: "MXN" | "USD";
   beds: Range;
   baths: Range;
   build: Range;
@@ -23,7 +22,6 @@ export const emptyFilters: Filters = {
   zones: [],
   types: [],
   price: {},
-  currency: "MXN",
   beds: {},
   baths: {},
   build: {},
@@ -112,7 +110,7 @@ export function FiltersSidebar({
       </Accordion>
       {/* `key`: si el rango cambia desde la URL (atrás/adelante), los campos se vuelven a llenar. */}
       <Accordion title={isRent ? "Precio de renta" : "Precio"} defaultOpen={filters.price.min !== undefined || filters.price.max !== undefined}>
-        <RangeFilter key={`${filters.price.min}-${filters.price.max}-${filters.currency}`} title={isRent ? "Precio de renta" : "Precio"} step={isRent ? 1000 : 50000} value={filters.price} currency={filters.currency} onApply={(r, c) => onChange({ ...filters, price: r, currency: c ?? "MXN" })} />
+        <RangeFilter key={`${filters.price.min}-${filters.price.max}`} title={isRent ? "Precio de renta" : "Precio"} step={isRent ? 1000 : 50000} value={filters.price} onApply={(r) => onChange({ ...filters, price: r })} />
       </Accordion>
       <Accordion title="Recámaras">
         <RangeFilter key={`${filters.beds.min}-${filters.beds.max}`} title="Recámaras" value={filters.beds} onApply={(r) => onChange({ ...filters, beds: r })} />

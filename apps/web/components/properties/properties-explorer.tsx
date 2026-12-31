@@ -8,7 +8,7 @@ import { PropertyGrid } from "@/components/property-card";
 import { loginUrl } from "@/lib/auth";
 import { useCurrentUser } from "@/lib/current-user";
 import { rememberResults } from "@/lib/last-results";
-import { formatMxn, USD_RATE } from "@/lib/mock-data";
+import { formatMxn } from "@/lib/mock-data";
 import { parseQuery } from "@/lib/search";
 import { fetchFacets, fetchMap, fetchSearch, filtersQuery, type ApiSort, type SearchInput } from "@/lib/search-api";
 import { useApiResource } from "@/lib/use-api-resource";
@@ -25,10 +25,8 @@ export type Operation = "all" | "sale" | "rent";
 
 const SORT_PARAM: Record<Sort, ApiSort> = { recent: "recent", asc: "price_asc", desc: "price_desc" };
 
-/** Filtros de la pantalla → lo que entiende el api. Los precios se piden en MXN (la pantalla puede mostrarlos en USD). */
+/** Filtros de la pantalla → lo que entiende el api. Los precios van en MXN. */
 function toSearchInput(operation: Operation, { filters, q }: SearchState): SearchInput {
-  const rate = filters.currency === "USD" ? USD_RATE : 1;
-  const mxn = (n: number | undefined) => (n === undefined ? undefined : n * rate);
   return {
     operation: operation === "all" ? undefined : operation,
     q,
@@ -36,7 +34,7 @@ function toSearchInput(operation: Operation, { filters, q }: SearchState): Searc
     states: filters.states,
     cities: filters.cities,
     zones: filters.zones,
-    price: { min: mxn(filters.price.min), max: mxn(filters.price.max) },
+    price: filters.price,
     beds: filters.beds,
     baths: filters.baths,
     build: filters.build,
@@ -70,14 +68,12 @@ const rangeText = (r: Range, fmt: (n: number) => string) =>
 
 /** Un chip por cada filtro aplicado; `remove` es el cambio que lo quita. */
 function activeChips({ filters, q }: SearchState, isRent: boolean): { key: string; label: string; remove: Partial<SearchState> }[] {
-  const money = (n: number) =>
-    filters.currency === "USD" ? n.toLocaleString("es-MX", { style: "currency", currency: "USD", maximumFractionDigits: 0 }) : formatMxn(n);
   const m2 = (n: number) => `${n.toLocaleString("es-MX")} m²`;
   const lists = (["states", "cities", "zones", "types"] as const).flatMap((k) =>
     filters[k].map((v) => ({ key: `${k}-${v}`, label: valueLabel(k, v), remove: { filters: { ...filters, [k]: filters[k].filter((x) => x !== v) } } })),
   );
   const ranges = [
-    hasRange(filters.price) && { key: "price", label: `${isRent ? "Renta" : "Precio"}: ${rangeText(filters.price, money)}`, remove: { filters: { ...filters, price: {}, currency: "MXN" as const } } },
+    hasRange(filters.price) && { key: "price", label: `${isRent ? "Renta" : "Precio"}: ${rangeText(filters.price, formatMxn)}`, remove: { filters: { ...filters, price: {} } } },
     hasRange(filters.beds) && { key: "beds", label: `Recámaras: ${rangeText(filters.beds, String)}`, remove: { filters: { ...filters, beds: {} } } },
     hasRange(filters.baths) && { key: "baths", label: `Baños: ${rangeText(filters.baths, String)}`, remove: { filters: { ...filters, baths: {} } } },
     hasRange(filters.build) && { key: "build", label: `Construcción: ${rangeText(filters.build, m2)}`, remove: { filters: { ...filters, build: {} } } },

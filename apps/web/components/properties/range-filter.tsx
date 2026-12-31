@@ -47,23 +47,20 @@ function NumberInput({ value, onChange, step, label, placeholder }: { value: str
   );
 }
 
-/** Mínimo – máximo, (moneda opcional) y Aplicar debajo. */
+/** Mínimo – máximo y Aplicar debajo. Los precios van en pesos (MXN). */
 export function RangeFilter({
   title,
   step = 1,
   value,
   onApply,
-  currency,
 }: {
   title: string;
   step?: number;
   value: Range;
-  onApply: (r: Range, currency?: "MXN" | "USD") => void;
-  currency?: "MXN" | "USD";
+  onApply: (r: Range) => void;
 }) {
   const [min, setMin] = useState(value.min?.toString() ?? "");
   const [max, setMax] = useState(value.max?.toString() ?? "");
-  const [cur, setCur] = useState<"MXN" | "USD">(currency ?? "MXN");
 
   return (
     <div className="space-y-2">
@@ -71,20 +68,9 @@ export function RangeFilter({
         <NumberInput value={min} onChange={setMin} step={step} label={`${title} mínimo`} placeholder="Mínimo" />
         <NumberInput value={max} onChange={setMax} step={step} label={`${title} máximo`} placeholder="Máximo" />
       </div>
-      {currency && (
-        <select
-          aria-label="Tipo de moneda"
-          value={cur}
-          onChange={(e) => setCur(e.target.value as "MXN" | "USD")}
-          className={`${inputCls} cursor-pointer`}
-        >
-          <option value="MXN">MXN (peso mexicano)</option>
-          <option value="USD">USD (dólar)</option>
-        </select>
-      )}
       <button
         type="button"
-        onClick={() => onApply({ min: toNum(min), max: toNum(max) }, currency ? cur : undefined)}
+        onClick={() => onApply({ min: toNum(min), max: toNum(max) })}
         className="w-full rounded-lg bg-ink px-3 py-1.5 text-[0.8rem] font-semibold text-white transition-colors hover:bg-ink-hover"
       >
         Aplicar

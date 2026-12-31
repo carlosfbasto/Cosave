@@ -157,9 +157,9 @@ Contrastado con el *Documento Técnico-Funcional y Modelo de Negocio* (secciones
 | **Fase 0** | Arquitectura, planos, stack | ✅ Completa |
 | **Etapa 1** | Base de datos, usuarios, roles, admin | 🔄 Migraciones aplicadas en Supabase; usuarios, roles, panel admin y bitácora de auditoría (`AuditLog`) funcionando. Falta: respaldos y su pantalla en el panel admin |
 | **Etapa 2** | Publicar propiedades, fotos, revisión | 🔄 Publicar, fotos, revisión, Mis propiedades, panel admin, estados y aviso de duplicados; bucket `property-images` creado. También hay tipos de bodega (comercial e industrial), características y materiales, cuota de mantenimiento y catálogo de códigos postales (`PostalCode`). Falta: probar la subida de fotos de punta a punta, videos / recorridos virtuales y los tipos *oficina y rancho* |
-| **Etapa 3** | Buscador, filtros, resultados, mapa | 🔄 Listado, ficha, portada y mapa leen del api; falta paginar/filtrar en el servidor (hoy el catálogo carga hasta 500), filtrar por zona/estado/características y por el área visible del mapa |
-| **Etapa 4** | Favoritos, comparador, contacto | 🔄 Favoritos y consultas funcionando. **Falta el comparador** |
-| **Etapa 5** | "No encontré lo que busco", asesores, "Quiero vender" | 🔄 Búsquedas guardadas y **coincidencias**: al aprobar una propiedad se avisa en la app (campana) a quien tenga una búsqueda que coincida. Faltan: perfil y alta de asesor (con revisión COSAVE), directorio de asesores (el cliente elige), solicitudes de venta/servicios, leads para asesores, avisos por email (Resend) |
+| **Etapa 3** | Buscador, filtros, resultados, mapa | 🔄 Búsqueda, filtros, orden, paginación y mapa en el servidor, comprobados en local. Falta probar los gestos del mapa en un teléfono real |
+| **Etapa 4** | Favoritos, comparador, contacto | 🔄 Comparador (hasta 4) comprobado; favoritos y consultas funcionando |
+| **Etapa 5** | "No encontré lo que busco", asesores, "Quiero vender" | 🔄 Búsquedas guardadas con avisos en la app, solicitudes de asesor y servicios, alta y directorio de asesores. Faltan: probar la revisión de asesores, leads y avisos por email (Resend) |
 | **Etapa 6** | Pruebas, seguridad, lanzamiento | ⏳ Pruebas automáticas, permisos de documentos, respaldos, auditoría, correcciones y lanzamiento |
 
 ### Después del MVP (modelo de negocio)
@@ -173,7 +173,9 @@ Contrastado con el *Documento Técnico-Funcional y Modelo de Negocio* (secciones
 ### Hecho vs. pendiente respecto al documento
 
 - **Cubierto:** usuarios y roles (comprador, vendedor, asesor, admin), propiedades con ubicación/características/fotos, ID `COS-000001`, flujo de publicación con revisión y estados, favoritos, contacto, mapa, panel admin (usuarios, propiedades, solicitudes), arquitectura API-first.
-- **Brecha principal del MVP:** el flujo de asesores y los avisos por email (Etapa 5), más el comparador (Etapa 4). *"No encontré lo que busco"* ya avisa dentro de la app.
+- **Brecha principal del MVP:** leads para asesores y los avisos por email (Etapa 5). *"No encontré lo que busco"* ya avisa dentro de la app.
+- **Mejora pendiente (sin aprobar):** unificar Comprador y Vendedor en «Usuario»; ver [la propuesta](./docs/plans/diseno-roles-usuario.md).
+- **Pendientes de planificar:** asignar solicitudes a asesores, publicar en nombre de clientes autorizados, suspender y reactivar cuentas, permisos de asesor, historial de roles y permisos, y tipo de cambio actualizado.
 - **Brechas de modelo de datos:** `PROPERTY_SOURCES`, `PROPERTY_VERIFICATION`, `PROFESSIONAL_SERVICES/AREAS`, `LEADS/LEAD_ASSIGNMENTS`, `SOURCES`, `IMPORT_LOGS`, y operación de estado comercial "apartada".
 
 ---
@@ -284,5 +286,5 @@ Este proyecto está bajo licencia [elegir: MIT, Apache 2.0, etc.].
 
 ---
 
-**Última actualización:** Noviembre 2026
+**Última actualización:** Diciembre 2026
 **Estado:** MVP en desarrollo (Etapas 1 a 5 en curso; ver el roadmap y `PROJECT_STATUS.md`)

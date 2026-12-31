@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { useCurrentUser } from "@/lib/current-user";
 import { ProfileIcon, type ProfileIconName } from "@/components/user/profile-icons";
 
@@ -21,10 +22,19 @@ export function ProfileSidebar({ userId }: { userId: string }) {
   const pathname = usePathname();
   const { id } = useCurrentUser();
   const isOwner = id === userId;
+  const list = useRef<HTMLUListElement>(null);
+  // En móvil el menú se desplaza en horizontal: deja a la vista la sección actual (sin mover la página).
+  useEffect(() => {
+    const ul = list.current;
+    const current = ul?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!ul || !current) return;
+    const offset = current.getBoundingClientRect().left - ul.getBoundingClientRect().left;
+    ul.scrollLeft += offset - (ul.clientWidth - current.offsetWidth) / 2;
+  }, [pathname, isOwner]);
   return (
     <nav aria-label="Secciones del perfil" className="w-full shrink-0 border-b border-slate-200 bg-white md:min-h-full md:w-[260px] md:border-b-0 md:border-r">
       <p className="label-sm hidden px-7 pb-2 pt-7 text-slate-400 md:block">{isOwner ? "Mi cuenta" : "Perfil"}</p>
-      <ul className="flex gap-1 overflow-x-auto p-3 md:flex-col md:overflow-visible md:px-4 md:pt-0">
+      <ul ref={list} className="flex gap-1 overflow-x-auto p-3 md:flex-col md:overflow-visible md:px-4 md:pt-0">
         {links(userId).filter((l) => isOwner || !l.own).map((l) => {
           const active = pathname === l.href;
           return (

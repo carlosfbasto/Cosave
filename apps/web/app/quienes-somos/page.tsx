@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Section } from "@/components/home/section";
-import { audiences, company, faqs, mission, services, team, vision } from "@/lib/about-content";
+import { audiences, faqs, services } from "@/lib/about-content";
 
 export const metadata = {
   title: "Quiénes somos — COSAVE",
-  description: "Qué es COSAVE, qué servicios ofrece, su misión, su visión y el equipo que la conforma.",
+  description: "Qué es COSAVE y qué servicios ofrece.",
 };
 
 const svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
@@ -16,12 +16,6 @@ const icons: Record<string, React.ReactNode> = {
   heart: <path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.5 5c2 0 3.7 1.1 5.5 3 1.8-1.9 3.5-3 5.5-3C21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z" />,
   chat: <path d="M21 12a8 8 0 01-11.8 7L4 20.5 5.5 16A8 8 0 1121 12z" />,
   home: <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" />,
-  target: <g><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.5" /></g>,
-  eye: <g><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></g>,
-  pin: <g><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></g>,
-  mail: <g><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></g>,
-  phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" />,
-  clock: <g><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></g>,
 };
 const arrow = <svg {...svg} className="h-4 w-4"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 const linkCls = "inline-flex items-center gap-1 text-sm font-semibold text-azure transition-colors hover:text-azure-hover";
@@ -29,10 +23,7 @@ const linkCls = "inline-flex items-center gap-1 text-sm font-semibold text-azure
 const sections = [
   ["que-es", "Qué es COSAVE"],
   ["servicios", "Servicios"],
-  ["mision-vision", "Misión y visión"],
-  ["equipo", "Equipo"],
   ["preguntas", "Preguntas frecuentes"],
-  ["contacto", "Contacto"],
 ] as const;
 
 /** El ejemplo del README: así funciona la búsqueda guardada. */
@@ -42,13 +33,6 @@ const story = [
   { title: "Guarda su búsqueda", text: "Con un clic deja guardados sus criterios en COSAVE." },
   { title: "Te avisamos", text: "Cuando alguien publica esa casa, COSAVE detecta la coincidencia y le avisa." },
 ];
-
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("");
 
 export default function AboutPage() {
   return (
@@ -79,10 +63,6 @@ export default function AboutPage() {
                 <Link href="/properties" className="btn btn-primary px-6 py-3">Buscar propiedades</Link>
                 <Link href="/vender" className="btn btn-outline bg-white px-6 py-3">Publicar propiedad</Link>
               </div>
-              <p className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
-                <span className="flex items-center gap-1.5"><svg {...svg} className="h-4 w-4 text-azure">{icons.pin}</svg>{company.city}</span>
-                <span className="flex items-center gap-1.5"><svg {...svg} className="h-4 w-4 text-azure">{icons.clock}</svg>Desde {company.since}</span>
-              </p>
             </div>
             {/* Imagen a la derecha con pie: la revisión de publicaciones sí existe en la plataforma. */}
             <div className="relative aspect-[4/5] w-full max-w-md justify-self-center overflow-hidden rounded-3xl border border-slate-200 shadow-veil lg:col-span-4 lg:max-w-none">
@@ -169,38 +149,6 @@ export default function AboutPage() {
         </ul>
       </Section>
 
-      <Section id="mision-vision" tone="ink" eyebrow="Misión y visión" title="Lo que nos mueve">
-        <div className="grid gap-6 md:grid-cols-2">
-          {[
-            { icon: icons.target, title: "Misión", text: mission },
-            { icon: icons.eye, title: "Visión", text: vision },
-          ].map((m) => (
-            <article key={m.title} className="rounded-2xl bg-white/5 p-7 ring-1 ring-inset ring-white/10">
-              <span className="mb-5 grid h-12 w-12 place-items-center rounded-xl bg-azure/20 text-sky-300">
-                <svg {...svg} className="h-6 w-6">{m.icon}</svg>
-              </span>
-              <h3 className="headline-sm mb-3 text-white">{m.title}</h3>
-              <p className="text-base leading-relaxed text-slate-300">{m.text}</p>
-            </article>
-          ))}
-        </div>
-      </Section>
-
-      <Section id="equipo" tone="white" eyebrow="Equipo" title="Quiénes conformamos COSAVE" subtitle="Personas que revisan, construyen y atienden la plataforma todos los días.">
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {team.map((m) => (
-            <li key={m.name} className="card-surface flex flex-col items-start rounded-2xl p-6">
-              <span aria-hidden className="mb-5 grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-ink to-azure font-display text-xl font-bold text-white">
-                {initials(m.name)}
-              </span>
-              <h3 className="font-display text-lg font-semibold text-ink">{m.name}</h3>
-              <p className="label-sm mt-1 text-azure">{m.role}</p>
-              <p className="mt-3 text-[0.9rem] leading-relaxed text-slate-600">{m.bio}</p>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
       <Section id="preguntas" tone="gray" eyebrow="Preguntas frecuentes" title="Resolvemos tus dudas" subtitle="Lo que más nos preguntan quienes usan COSAVE por primera vez.">
         <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
           {faqs.map((f) => (
@@ -212,42 +160,6 @@ export default function AboutPage() {
               <p className="px-6 pb-5 text-[0.95rem] leading-relaxed text-slate-600">{f.a}</p>
             </details>
           ))}
-        </div>
-      </Section>
-
-      <Section id="contacto" tone="white" eyebrow="Contacto" title="Hablemos" subtitle="¿Tienes una duda que no está en las preguntas frecuentes? Escríbenos o llámanos.">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <ul className="card-surface flex flex-col gap-5 rounded-2xl p-6">
-            {[
-              { icon: icons.pin, label: "Oficina", value: company.address },
-              { icon: icons.mail, label: "Correo", value: company.email, href: `mailto:${company.email}` },
-              { icon: icons.phone, label: "Teléfono", value: company.phone, href: `tel:${company.phone.replace(/\s/g, "")}` },
-              { icon: icons.clock, label: "Horario", value: company.hours },
-            ].map((c) => (
-              <li key={c.label} className="flex items-start gap-4">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-azure ring-1 ring-sky-100">
-                  <svg {...svg} className="h-5 w-5">{c.icon}</svg>
-                </span>
-                <div>
-                  <p className="label-sm text-slate-500">{c.label}</p>
-                  {c.href ? (
-                    <a href={c.href} className="font-medium text-ink hover:text-azure">{c.value}</a>
-                  ) : (
-                    <p className="font-medium text-ink">{c.value}</p>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-          <div className="relative isolate flex flex-col justify-center overflow-hidden rounded-2xl bg-ink p-8 text-white md:p-10">
-            <div aria-hidden className="pointer-events-none absolute -bottom-24 -right-24 -z-10 h-80 w-80 rounded-full bg-azure/30 blur-3xl" />
-            <h3 className="font-display text-2xl font-bold tracking-tight">¿No encuentras lo que buscas?</h3>
-            <p className="mt-2 max-w-lg text-slate-300">Empieza a buscar y, si no está todavía, guarda tu búsqueda: te avisamos cuando aparezca.</p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link href="/properties" className="btn btn-accent px-6 py-3">Buscar propiedades</Link>
-              <Link href="/vender" className="btn border border-white/30 px-6 py-3 text-white hover:bg-white/10">Publicar propiedad</Link>
-            </div>
-          </div>
         </div>
       </Section>
     </main>

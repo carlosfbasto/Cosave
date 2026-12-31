@@ -20,7 +20,9 @@ export function PendingActionRunner() {
     const code = takePendingFavorite();
     if (!code) return;
     void fetchProperty(code).then((r) => {
-      if (!r.found || r.status !== "published") {
+      if (!r.found && r.error) {
+        showToast("No pudimos guardar el favorito. Inténtalo de nuevo desde la propiedad.", "info");
+      } else if (!r.found || r.status !== "published") {
         showToast("Esa propiedad ya no está disponible", "info");
       } else if (codes.includes(code)) {
         showToast("Esa propiedad ya estaba en tus favoritos", "info");

@@ -1,12 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { HeroSearch, HomeSearchProvider } from "@/components/home/hero-search";
-import { OwnerBanner, SaveSearchBand, StepCards, TrustBar } from "@/components/home/home-sections";
+import { AudienceCards, FeatureBar, OwnerBanner, SaveSearchBand, StepCards } from "@/components/home/home-sections";
 import { ImageTile } from "@/components/home/image-tile";
 import { ShowcaseGrid } from "@/components/home/property-showcase-card";
 import { Section } from "@/components/home/section";
+import { LoadError } from "@/components/load-error";
 import { fetchCatalog } from "@/lib/catalog";
-import { slugify, testimonials, type ListedProperty } from "@/lib/mock-data";
+import { slugify, type ListedProperty } from "@/lib/mock-data";
 
 const TYPE_TILE: Record<string, { label: string; image: string }> = {
   Casa: { label: "Casas", image: "/img/casa-porche.jpg" },
@@ -26,7 +28,9 @@ function top(items: ListedProperty[], key: "type" | "city") {
 }
 
 export default async function Home() {
-  const { items } = await fetchCatalog();
+  // Se arma en cada visita para que un fallo del api no quede guardado como página; los datos siguen en caché 30 s.
+  await connection();
+  const { items, error } = await fetchCatalog();
   const recentProperties = items.slice(0, 4);
   const featuredProperties = items.length > 4 ? items.slice(4, 8) : recentProperties;
   const propertyTypeTiles = top(items, "type").map(([value, count]) => ({
@@ -73,30 +77,34 @@ export default async function Home() {
           </div>
         </section>
 
-        <TrustBar />
+        <FeatureBar />
 
-        <Section
-          id="destacadas"
-          tone="gray"
-          eyebrow="Selección COSAVE"
-          title="Propiedades destacadas"
-          subtitle="Las opciones mejor valoradas de la semana, listas para visitar."
-          actions={
-            <div className="flex flex-wrap gap-2">
-              <Link href="/properties?vista=mapa" className="btn bg-slate-200/70 px-4 py-2 text-sm text-ink hover:bg-slate-200">
-                Ver mapa
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
-                  <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
-                </svg>
-              </Link>
-              <Link href="/properties" className="btn btn-primary px-4 py-2 text-sm">
-                Ver todas →
-              </Link>
-            </div>
-          }
-        >
-          <ShowcaseGrid items={featuredProperties} />
-        </Section>
+        {error ? (
+          <LoadError />
+        ) : (
+          <Section
+            id="destacadas"
+            tone="gray"
+            eyebrow="Catálogo"
+            title="Más propiedades disponibles"
+            subtitle="Otras opciones publicadas en COSAVE."
+            actions={
+              <div className="flex flex-wrap gap-2">
+                <Link href="/properties?vista=mapa" className="btn bg-slate-200/70 px-4 py-2 text-sm text-ink hover:bg-slate-200">
+                  Ver mapa
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+                    <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
+                  </svg>
+                </Link>
+                <Link href="/properties" className="btn btn-primary px-4 py-2 text-sm">
+                  Ver todas →
+                </Link>
+              </div>
+            }
+          >
+            <ShowcaseGrid items={featuredProperties} />
+          </Section>
+        )}
 
         <SaveSearchBand />
 
@@ -112,65 +120,53 @@ export default async function Home() {
           </div>
         </Section>
 
-        <Section
-          tone="gray"
-          eyebrow="Categorías"
-          title="Explora por tipo de propiedad"
-          subtitle="Encuentra el espacio que se adapta a tu estilo de vida o negocio."
-        >
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {propertyTypeTiles.map((t) => (
-              <ImageTile key={t.slug} href={`/properties?tipo=${t.slug}`} image={t.image} label={t.label} count={t.count} />
-            ))}
-          </div>
-        </Section>
+        {!error && (
+          <>
+            <Section
+              tone="gray"
+              eyebrow="Categorías"
+              title="Explora por tipo de propiedad"
+              subtitle="Encuentra el espacio que se adapta a tu estilo de vida o negocio."
+            >
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {propertyTypeTiles.map((t) => (
+                  <ImageTile key={t.slug} href={`/properties?tipo=${t.slug}`} image={t.image} label={t.label} count={t.count} />
+                ))}
+              </div>
+            </Section>
+
+            <Section
+              tone="gray"
+              eyebrow="Dónde vivir"
+              title="Explora por ubicación"
+              subtitle="Las ciudades con más propiedades publicadas."
+            >
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {locationTiles.map((l) => (
+                  <ImageTile key={l.slug} href={`/properties?ciudad=${l.slug}`} image={l.image} label={l.label} count={l.count} />
+                ))}
+              </div>
+            </Section>
+
+            <Section
+              tone="gray"
+              eyebrow="Novedades"
+              title="Propiedades recientes"
+              subtitle="Las publicaciones más nuevas."
+              action={{ href: "/properties", label: "Ver más" }}
+            >
+              <ShowcaseGrid items={recentProperties} />
+            </Section>
+          </>
+        )}
 
         <Section
           tone="gray"
-          eyebrow="Dónde vivir"
-          title="Explora por ubicación"
-          subtitle="Las ciudades con más movimiento en COSAVE."
+          eyebrow="Ventajas"
+          title="Una plataforma para cada paso"
+          subtitle="Lo que puedes hacer hoy en COSAVE, según lo que necesites."
         >
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {locationTiles.map((l) => (
-              <ImageTile key={l.slug} href={`/properties?ciudad=${l.slug}`} image={l.image} label={l.label} count={l.count} />
-            ))}
-          </div>
-        </Section>
-
-        <Section
-          tone="gray"
-          eyebrow="Novedades"
-          title="Propiedades recientes"
-          subtitle="Acaban de publicarse. Sé de los primeros en contactar."
-          action={{ href: "/properties", label: "Ver más" }}
-        >
-          <ShowcaseGrid items={recentProperties} />
-        </Section>
-
-        <Section
-          tone="gray"
-          eyebrow="Confianza"
-          title="Miles de personas ya confían en COSAVE"
-          subtitle="Compradores, propietarios y asesores que encontraron lo que buscaban."
-        >
-          <div className="grid gap-6 md:grid-cols-3">
-            {testimonials.map((t) => (
-              <figure key={t.name} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 transition-[border-color,box-shadow] hover:border-slate-300 hover:shadow-glow">
-                <span className="font-display text-4xl leading-none text-azure" aria-hidden>“</span>
-                <blockquote className="text-slate-700">{t.text}</blockquote>
-                <figcaption className="mt-auto flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-ink text-sm font-bold text-white">
-                    {t.name.split(" ").map((w) => w[0]).join("")}
-                  </span>
-                  <span className="text-sm">
-                    <strong className="block text-ink">{t.name}</strong>
-                    <span className="text-slate-500">{t.role}</span>
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
+          <AudienceCards />
         </Section>
 
         <div className="pb-16 sm:pb-20">
